@@ -1,64 +1,203 @@
-# NurtureCare — bản trình diễn V2
+# NurtureCare
 
-Phần mềm mô phỏng quản lý phòng khám nhi và tư vấn dinh dưỡng bằng React, TypeScript, Vite và Tailwind CSS v4.
+Ứng dụng web quản lý phòng khám nhi và tư vấn dinh dưỡng cho trẻ em, tích hợp giao diện AI Agent phục vụ nhân viên nội bộ và Cổng thông tin khách hàng dành cho phụ huynh hoặc người giám hộ.
+
+Đây là bản frontend mô phỏng bằng React, TypeScript, Vite và Tailwind CSS v4. Dữ liệu được lưu trong phiên trình duyệt; chưa triển khai backend, cơ sở dữ liệu, xác thực máy chủ, thanh toán trực tuyến hay tích hợp LLM/RAG thực tế.
+
+## Mục tiêu của hệ thống
+
+- Số hóa hồ sơ bệnh nhân, lịch khám, tiếp nhận, thăm khám và bệnh án.
+- Quản lý chỉ số thể chất, đánh giá dinh dưỡng, thực phẩm, thực đơn và lộ trình.
+- Kết nối khám bệnh, tư vấn dinh dưỡng, thanh toán và bàn giao thông tin chăm sóc.
+- Hỗ trợ nhân viên nội bộ bằng AI Agent trong phạm vi quyền hạn.
+- Cung cấp cổng riêng để phụ huynh xem nội dung chăm sóc đã được công bố.
+- Theo dõi hoạt động, doanh thu, nhân sự và dữ liệu vận hành trong một nền tảng tập trung.
+
+## Hệ thống gồm hai giao diện
+
+### Back Office
+
+Giao diện dành cho nhân viên phòng khám:
+
+- Quản trị viên.
+- Quản lý phòng khám.
+- Nhân viên lễ tân.
+- Điều dưỡng.
+- Bác sĩ.
+- Chuyên gia dinh dưỡng.
+- Nhân viên thu ngân.
+
+### Customer Portal
+
+Giao diện dành cho phụ huynh hoặc người giám hộ. Khách hàng đăng nhập bằng mã bệnh nhân và mật khẩu do phòng khám cấp; chỉ xem ba nhóm thông tin đã công bố:
+
+- Lộ trình dinh dưỡng.
+- Lời nhắc của bác sĩ.
+- Lịch sử khám và tư vấn được công bố.
+
+## Sáu phân hệ nghiệp vụ
+
+| Phân hệ | Mã | Chức năng chính |
+|---|---|---|
+| Quản lý phòng khám | PK01–PK09 | Hồ sơ bệnh nhân, người giám hộ, tiền sử, dị ứng, lịch khám, tiếp nhận, thăm khám, bệnh án, đơn thuốc, tái khám, lời nhắc và công bố lịch sử khám. |
+| Quản lý và tư vấn dinh dưỡng | DD01–DD11 | Chỉ số thể chất, BMI, đánh giá dinh dưỡng, thực phẩm, thực đơn, lộ trình, lịch tư vấn, biểu đồ tăng trưởng, theo dõi, đánh giá và công bố kế hoạch. |
+| Quản trị và hỗ trợ | QT01–QT09 | Tài khoản, phân quyền, nhân sự, lịch làm việc, dịch vụ, thông báo, báo cáo, nhật ký và sao lưu giả lập trong phiên. |
+| AI Agent | AI01–AI12 | Hỏi đáp nội bộ, ngữ cảnh hội thoại, RAG kho tri thức, tra cứu dữ liệu, hỗ trợ đặt lịch, tóm tắt hồ sơ, bản nháp thực đơn và quản lý lịch sử tương tác. |
+| Quản lý thanh toán | TT01–TT12 | Bảng giá, phương thức thanh toán, hóa đơn, ghi nhận và xác nhận giao dịch, trạng thái hóa đơn, in phiếu, báo cáo doanh thu, tài khoản khách hàng và phiếu QR truy cập. |
+| Cổng thông tin khách hàng | KH01–KH06 | Đăng nhập, xem lộ trình công bố, xem lời nhắc, xem lịch sử khám, đổi mật khẩu và đăng xuất. |
+
+Chi tiết yêu cầu và trạng thái hiện tại được ghi trong [docs/MODULE_MAPPING.md](docs/MODULE_MAPPING.md).
+
+## Vai trò người dùng
+
+| Vai trò | Trách nhiệm chính |
+|---|---|
+| Quản trị viên | Tài khoản nhân viên, phân quyền, cấu hình, kho tri thức và giám sát hệ thống. |
+| Quản lý phòng khám | Nhân sự, dịch vụ, giá, doanh thu, báo cáo và giám sát hoạt động. |
+| Nhân viên lễ tân | Hồ sơ bệnh nhân, lịch hẹn, tiếp nhận, hàng đợi và hỗ trợ cấp tài khoản có điều kiện. |
+| Điều dưỡng | Ghi nhận chiều cao, cân nặng và các chỉ số thể chất. |
+| Bác sĩ | Thăm khám, kết quả khám, chỉ định, lời nhắc, tái khám và công bố lịch sử đã phép hiển thị. |
+| Chuyên gia dinh dưỡng | Đánh giá, thực đơn, lộ trình, theo dõi kết quả, phê duyệt và công bố kế hoạch. |
+| Nhân viên thu ngân | Lập hóa đơn, ghi nhận thanh toán, đối chiếu số tiền thực nhận và xác nhận thanh toán. |
+| Khách hàng | Xem nội dung chăm sóc đã công bố của hồ sơ được liên kết. |
+
+Một nhân viên có thể đảm nhiệm nhiều vai trò. Quyền hiển thị trong frontend chỉ là mô phỏng; quyền truy cập thực tế phải được kiểm tra và bảo vệ tại backend.
+
+## Quy trình nghiệp vụ chính
+
+1. Lễ tân xác minh người giám hộ, tạo hoặc tra cứu hồ sơ trẻ.
+2. Lễ tân đăng ký khám bệnh, tư vấn dinh dưỡng hoặc cả hai; tạo lịch hẹn hoặc lượt đến trực tiếp.
+3. Điều dưỡng ghi nhận chỉ số thể chất.
+4. Bác sĩ thăm khám nếu có dịch vụ khám bệnh.
+5. Chuyên gia dinh dưỡng đánh giá nếu có dịch vụ tư vấn.
+6. Bác sĩ hoặc chuyên gia lập thông tin chăm sóc phù hợp.
+7. Thu ngân lập hóa đơn theo dịch vụ và giá áp dụng.
+8. Thu ngân ghi nhận và xác nhận khoản thanh toán thực nhận.
+9. Sau khi thanh toán thành công, nhân viên được phân quyền có thể cấp tài khoản khách hàng lần đầu.
+10. Phụ huynh đăng nhập bằng ID bệnh nhân, đổi mật khẩu tạm thời và xem nội dung đã công bố.
+11. Các lượt tái khám hoặc tái đánh giá tiếp tục cập nhật dữ liệu chăm sóc, bệnh án và kế hoạch.
+
+## Quy tắc nghiệp vụ
+
+- Chỉ cấp tài khoản khách hàng lần đầu sau thanh toán được xác nhận và xác minh người giám hộ.
+- Tên đăng nhập là ID bệnh nhân; mỗi hồ sơ chỉ có một tài khoản demo.
+- Mật khẩu tạm thời chỉ được sinh và hiển thị lúc cấp hoặc đặt lại.
+- Bắt buộc đổi mật khẩu trong lần đăng nhập đầu tiên.
+- QR truy cập chỉ dẫn tới trang đăng nhập; không chứa mật khẩu, token hoặc dữ liệu bệnh án.
+- Tái khám sử dụng tài khoản hiện có, không tạo lại tài khoản hoặc tự động đặt lại mật khẩu.
+- Chỉ thu ngân được phân quyền xác nhận đã nhận tiền.
+- Quét QR thanh toán không đồng nghĩa thanh toán thành công.
+- Chỉ bác sĩ hoặc chuyên gia có thẩm quyền công bố nội dung chuyên môn.
+- AI chỉ hỗ trợ nhân viên nội bộ; khách hàng không trò chuyện trực tiếp với AI.
+
+## AI Agent
+
+AI Agent được thiết kế để hỗ trợ hỏi đáp chuyên môn, duy trì ngữ cảnh, truy xuất tài liệu RAG, tra cứu hồ sơ theo quyền hạn, hỗ trợ đặt lịch, tóm tắt hồ sơ, tạo bản nháp thực đơn và nhắc việc nội bộ.
+
+AI Agent không được:
+
+- Tự chẩn đoán bệnh.
+- Tự kê đơn hoặc thay đổi quyết định chuyên môn.
+- Tự công bố kế hoạch dinh dưỡng, lời nhắc hoặc lịch sử khám.
+- Xác nhận thanh toán.
+- Cấp tài khoản khách hàng.
+- Sinh hoặc truy xuất mật khẩu thật.
+- Truy cập cơ sở dữ liệu ngoài API được cấp quyền.
+
+Bản frontend mô phỏng hiện tại chỉ minh họa hội thoại, ngữ cảnh và xác nhận tác vụ. Không có LLM, RAG, Tool Calling hoặc Task Scheduler thực tế.
 
 ## Cài đặt và chạy
+
+Yêu cầu Node.js và npm.
 
 ```sh
 cd frontend
 npm install
 npm run dev
+```
+
+Ứng dụng chạy mặc định trên `http://localhost:8443`.
+
+## Kiểm tra
+
+```sh
+cd frontend
 npm run typecheck
 npm run build
 npm test
+npm run format
 ```
-
-Ứng dụng mặc định chạy trên `http://localhost:8443`. Cổng khách hàng dùng hash route `#/customer/login`.
 
 ## Cấu trúc nguồn
 
-- `frontend/src/app/App.tsx`: ứng dụng nhân viên và điều phối dữ liệu phiên.
-- `frontend/src/main.tsx`: entry point React.
-- `frontend/src/features/billing/`: chi tiết thanh toán và cấp tài khoản khách hàng.
-- `frontend/src/features/customer-portal/`: cổng đăng nhập, đổi mật khẩu và thông tin đã công bố.
-- `frontend/src/mocks/demo.ts`: dữ liệu minh họa.
-- `frontend/src/services/workflow.ts`: quy tắc thanh toán, cấp tài khoản và công bố demo.
-- `frontend/src/shared/components/ui.tsx`: component và primitive giao diện dùng chung.
-- `frontend/src/styles/index.css`: CSS toàn cục và theme Tailwind.
-
-Xem `docs/ARCHITECTURE.md`, `docs/REFACTOR_REPORT.md`, `docs/MODULE_MAPPING.md` và `docs/DEVELOPMENT_GUIDE.md`.
-
-## Trình diễn
-
-Chọn một trong tám vai trò bằng **Chế độ trình diễn**: quản trị viên, quản lý, lễ tân, điều dưỡng, bác sĩ, chuyên gia dinh dưỡng, thu ngân và khách hàng. Vai trò khách hàng mở cổng đăng nhập riêng, không tự đăng nhập và không cung cấp chức năng nhân viên.
-
-- **Tài khoản mẫu:** `BN0001` / `MinhHoa2026!`. Đây là mật khẩu minh họa đã công bố trong tài liệu, không phải thông tin riêng tư. Sau khi đăng nhập lần đầu, đặt mật khẩu mới để xem ba nhóm thông tin đã công bố.
-- **Cấp tài khoản:** trong vai lễ tân hoặc thu ngân, mở **Tài khoản khách hàng**. `BN0006` có thanh toán xác nhận và người giám hộ đã xác minh; `BN0012` còn hóa đơn chưa thanh toán; `BN0013` có chuyển khoản đã ghi nhận nhưng chưa được đối chiếu (đánh dấu xác minh người giám hộ để thử riêng điều kiện thanh toán). Mật khẩu cấp mới chỉ xuất hiện trong phiếu vừa tạo.
-- **Thanh toán:** thu ngân mở hóa đơn, ghi nhận tiền mặt hoặc chuyển khoản, rồi đối chiếu tiền thực nhận ở bước riêng. Chưa đủ tiền thì không thể xác nhận hoặc cấp tài khoản lần đầu.
-- **Công bố:** bác sĩ mở **Khám bệnh → Công bố lịch sử** hoặc **Lời nhắc**. Chuyên gia mở **Dinh dưỡng → Lộ trình**, lưu nháp, gửi duyệt, phê duyệt rồi xem trước và công bố. Bản sửa chưa công bố không thay thế phiên bản khách hàng đã thấy.
-- **AI nội bộ:** lễ tân gửi “Đặt lịch tái khám dinh dưỡng cho BN0001 vào tuần tới”, chọn giờ rồi xác nhận. Có thể tắt AI ở **Cài đặt → Hệ thống** để thử đường làm thủ công.
-- **Đặt lại dữ liệu:** tải lại toàn bộ ứng dụng để khởi tạo phiên mới. Dữ liệu và hàm băm mật khẩu không lưu vào bộ nhớ bền của trình duyệt.
-
-## Phạm vi chức năng
-
-✓ Có luồng cơ bản; ◐ Triển khai một phần; — Chưa triển khai; ○ Tùy chọn.
-
-| Nhóm      | Mức bao phủ                                                                                                                                                                                                                                                                                                                                                      |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PK01–PK09 | PK01 ◐ hồ sơ và người giám hộ; PK02 ✓ lịch và trạng thái; PK03 ◐ hàng đợi và lượt đến trực tiếp; PK04 ◐ thăm khám; PK05 ◐ bệnh án; PK06 ◐ đơn thuốc dạng ghi chú; PK07 ◐ tái khám; PK08 ✓ lời nhắc; PK09 ✓ công bố bản tóm tắt riêng                                                                                                                             |
-| DD01–DD11 | DD01 ◐ đo và BMI; DD02 ◐ đánh giá; DD03 ◐ danh mục thực phẩm; DD04 ◐ mẫu; DD05 ◐ trình soạn lộ trình; DD06 ◐ lịch tư vấn; DD07 ◐ biểu đồ tăng trưởng; DD08 ◐ ghi nhận nội bộ; DD09 ◐ đánh giá hiệu quả; DD10 ◐ sửa bản nháp và xem lịch sử công bố; DD11 ✓ duyệt và công bố tách biệt                                                                            |
-| QT01–QT09 | QT01 ◐ tài khoản; QT02 ◐ ma trận theo vai trò; QT03 ◐ nhân sự; QT04 ◐ ca trực; QT05 ◐ danh mục; QT06 ◐ thông báo; QT07 ◐ báo cáo; QT08 ◐ nhật ký; QT09 ◐ sao lưu giả lập trong phiên                                                                                                                                                                             |
-| AI01–AI12 | AI01 ◐ hỏi đáp theo tình huống; AI02 ✓ ngữ cảnh và hội thoại; AI03 ◐ tóm tắt; AI04 ◐ tạo lịch có xác nhận (chưa có đổi/hủy qua AI); AI05 ◐ tổng hợp; AI06 — chưa có tạo nháp lời nhắc bằng AI; AI07 — chưa có cảnh báo theo ngưỡng đã cấu hình; AI08 ◐ tóm tắt hồ sơ; AI09 ◐ bản nháp thực đơn; AI10 ◐ tra cứu; AI11 ◐ danh mục nguồn; AI12 ◐ lịch sử và nhật ký |
-| TT01–TT12 | TT01 ◐ bảng giá, giá trên hóa đơn được giữ nguyên; TT02 ◐ cấu hình phương thức; TT03 ◐ lập hóa đơn; TT04 ✓ ghi nhận; TT05 ✓ đối chiếu và xác nhận; TT06 ◐ trạng thái và nhật ký; TT07 ✓ in; TT08 ◐ giao dịch; TT09 ✓ cấp có điều kiện; TT10 ◐ phiếu in và liên kết nội bộ, chưa có mã QR quét được; TT11 ◐ báo cáo doanh thu; TT12 ○ không triển khai            |
-| KH01–KH06 | KH01 ✓ đăng nhập và chặn lần đầu; KH02 ✓ lộ trình công bố; KH03 ✓ lời nhắc công bố; KH04 ✓ lịch sử công bố; KH05 ✓ đổi mật khẩu; KH06 ✓ đăng xuất                                                                                                                                                                                                                |
-| BR01–BR10 | BR01 ✓ thanh toán đã xác nhận; BR02 ✓ tài khoản duy nhất; BR03 ✓ tái sử dụng; BR04 ✓ vai trò và xác minh; BR05 ◐ chưa có mã QR triển khai; BR06 ✓ mật khẩu tạm; BR07 ✓ lọc theo hồ sơ và phiên; BR08 ✓ kiểm tra vai trò công bố; BR09 ✓ chỉ thu ngân xác nhận; BR10 ✓ yêu cầu xác minh khi đặt lại hoặc thu hồi                                                  |
-
-## Kiểm thử và giới hạn
-
-```sh
-tmp="$(mktemp -d)"
-pnpm exec tsc src/services/workflow.ts src/demo.ts --module commonjs --target es2022 --outDir "$tmp" --skipLibCheck
-NC_TEST_BUILD="$tmp" node --test tests/workflow.cjs
+```text
+frontend/
+├── public/
+├── src/
+│   ├── app/
+│   ├── assets/
+│   ├── config/
+│   ├── features/
+│   ├── layouts/
+│   ├── mocks/
+│   ├── services/
+│   ├── shared/
+│   └── styles/
+└── tests/
 ```
 
-Ứng dụng không gọi API, không dùng dữ liệu y tế thật và không khởi tạo giao dịch. Quyền nhân viên và tài khoản chỉ là mô phỏng. Hạ tầng thật phải xác thực và phân quyền phía máy chủ, dùng hàm băm mật khẩu chuyên dụng với salt, HTTPS, giới hạn thử mật khẩu, phiên an toàn, kho hồ sơ được bảo vệ, nhật ký bảo mật và giao dịch nguyên tử. Phiếu truy cập hiện ghi rõ không thể quét; bản triển khai thực chỉ được mã hóa URL đăng nhập HTTPS, không kèm mã bệnh nhân, mật khẩu, token hoặc thông tin y tế. Kiểm thử tự động hiện tập trung vào quy tắc dịch vụ; không thay thế kiểm thử trình duyệt và kiểm thử bảo mật.
+- `frontend/src/app/App.tsx`: điều phối ứng dụng nhân viên và dữ liệu phiên demo.
+- `frontend/src/layouts/`: layout auth, staff và customer.
+- `frontend/src/features/`: ranh giới nghiệp vụ billing và customer portal.
+- `frontend/src/mocks/demo.ts`: dữ liệu minh họa.
+- `frontend/src/services/workflow.ts`: quy tắc thanh toán, tài khoản và công bố demo.
+- `frontend/src/shared/components/ui/`: component giao diện dùng chung.
+- `frontend/src/styles/index.css`: stylesheet toàn cục và theme.
+
+## Hướng dẫn trình diễn
+
+Chọn vai trò bằng **Chế độ trình diễn**:
+
+- Quản trị viên, quản lý, lễ tân, điều dưỡng, bác sĩ, chuyên gia dinh dưỡng và thu ngân truy cập không gian nhân viên.
+- Khách hàng mở Cổng khách hàng qua `#/customer/login`.
+- Tài khoản mẫu: `BN0001 / MinhHoa2026!`.
+
+Các tình huống có thể thử:
+
+- Lễ tân hoặc thu ngân cấp tài khoản sau khi thanh toán và xác minh người giám hộ.
+- Thu ngân ghi nhận tiền mặt/chuyển khoản, đối chiếu số tiền và xác nhận thanh toán.
+- Bác sĩ công bố lời nhắc hoặc lịch sử khám.
+- Chuyên gia lưu nháp, gửi duyệt, phê duyệt và công bố lộ trình dinh dưỡng.
+- Khách hàng đăng nhập lần đầu, đổi mật khẩu tạm và xem ba nhóm thông tin đã công bố.
+
+Dữ liệu và mật khẩu là dữ liệu minh họa. Tải lại trang sẽ khởi tạo lại phiên demo.
+
+## Trạng thái triển khai
+
+Biểu tượng trạng thái:
+
+- `Implemented`: đã có luồng giao diện và logic demo hoàn chỉnh.
+- `Partial`: chỉ có một phần luồng hoặc chưa liên kết với backend.
+- `Mock/Demo`: đang mô phỏng bằng dữ liệu trong phiên.
+- `Not Implemented`: chưa triển khai.
+
+Frontend hiện chủ yếu ở mức `Partial` hoặc `Mock/Demo`. Các luồng chưa có hạ tầng backend, persistence, bảo mật máy chủ, API thực tế, LLM/RAG, thanh toán trực tuyến và mã QR quét thật.
+
+## Tài liệu dự án
+
+- [Kiến trúc](docs/ARCHITECTURE.md)
+- [Báo cáo refactor](docs/REFACTOR_REPORT.md)
+- [Ánh xạ module](docs/MODULE_MAPPING.md)
+- [Hướng dẫn phát triển](docs/DEVELOPMENT_GUIDE.md)
+
+## Giới hạn và hướng phát triển
+
+Ngoài phạm vi Phase 1/frontend hiện tại:
+
+- Backend và cơ sở dữ liệu.
+- Xác thực, phiên truy cập, RBAC và kiểm tra quyền tại máy chủ.
+- Dịch vụ bảo mật cho mật khẩu, QR truy cập và nhật ký truy vết.
+- Tích hợp cổng thanh toán và đối soát giao dịch.
+- Tích hợp LLM, RAG, Tool Calling và AI Guardrails thực tế.
+- Sao lưu, khôi phục, giám sát và đa chi nhánh.
+- Ứng dụng di động độc lập và khám/chẩn đoán bằng AI tự động.
