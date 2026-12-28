@@ -116,6 +116,13 @@ npm install
 npm run dev
 ```
 
+Copy `frontend/.env.example` thành `frontend/.env.local` nếu cần cấu hình API backend ở phase sau. Hiện tại frontend không cần biến môi trường để chạy demo:
+
+```sh
+# frontend/.env.local
+VITE_API_BASE_URL=
+```
+
 Ứng dụng chạy mặc định trên `http://localhost:8443`.
 
 ## Kiểm tra
@@ -128,6 +135,93 @@ npm test
 npm run format
 ```
 
+## Backend và PostgreSQL
+
+Môi trường Phase 1.1: Python 3.12 và PostgreSQL 18. Chạy từ PowerShell;
+dùng `npm.cmd` nếu execution policy chặn `npm.ps1`.
+
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Nếu không có `py`, dùng đường dẫn tuyệt đối đến Python 3.12. Không cần activate venv.
+Trên máy kiểm tra, Python có tại
+`C:\Users\nth23\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe`.
+
+Kiểm tra server bằng `Get-Service *postgres*`, `psql --version` và
+`pg_isready -h 127.0.0.1 -p 5432`. Phiên bản client không xác nhận phiên bản server.
+Đăng nhập quản trị cục bộ bằng `psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -W`.
+Nhập mật khẩu vào prompt ẩn; không gửi vào hội thoại hoặc đặt trên command line.
+Trong psql, kiểm tra trước khi tạo:
+
+```sql
+SELECT version();
+SELECT datname, pg_get_userbyid(datdba) AS owner
+FROM pg_database WHERE datname IN ('nurturecare', 'nurturecare_test');
+SELECT rolname, rolsuper, rolcreatedb, rolcreaterole
+FROM pg_roles WHERE rolname IN ('nurturecare_app', 'nurturecare_test_app');
+```
+
+Chỉ chạy các lệnh tạo tương ứng nếu role/database chưa tồn tại. Nếu đã tồn tại,
+dùng lại sau khi kiểm tra owner và quyền; không xóa, reset mật khẩu hoặc đổi owner tùy tiện.
+
+```sql
+CREATE ROLE nurturecare_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password nurturecare_app
+CREATE DATABASE nurturecare OWNER nurturecare_app;
+CREATE ROLE nurturecare_test_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password nurturecare_test_app
+CREATE DATABASE nurturecare_test OWNER nurturecare_test_app;
+```
+
+Hai database dùng hai role riêng. Với database mới, kết nối từng database bằng admin
+và chạy `REVOKE CREATE ON SCHEMA public FROM PUBLIC;`.
+Backend phát triển dùng role owner không phải superuser để chạy DDL; tách migration role
+và runtime DML role khi triển khai production. Không sửa `pg_hba.conf` để bỏ xác thực.
+
+Điền `DATABASE_URL` trong `backend/.env` theo `.env.example`, thay `CHANGE_ME` cục bộ.
+Percent-encode ký tự đặc biệt trong username/password của URL; không in URL để kiểm tra.
+Giữ `APP_ENV=development`. `.env` đã bị Git ignore; kiểm tra bằng
+`git check-ignore .env` từ thư mục backend. Không commit file hoặc dùng `Get-Content .env` trong log.
+
+Kiểm tra client bằng `psql -h 127.0.0.1 -p 5432 -U nurturecare_app -d nurturecare -W`
+rồi `SELECT current_database(), current_user, version();`.
+Nếu database hiện hữu có bảng nhưng chưa có Alembic revision, dừng để đối chiếu schema;
+không tự `stamp`, reset hoặc áp migration lên dữ liệu chưa được kiểm tra.
+
+```powershell
+# Từ backend, sau khi cấu hình xong
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic heads
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic check
+.\.venv\Scripts\python.exe -m scripts.seed_dev
+.\.venv\Scripts\python.exe -m scripts.seed_dev
+.\.venv\Scripts\python.exe -m pytest tests/test_health.py
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8100
+```
+
+Integration tests: điền `TEST_DATABASE_URL` dùng role `nurturecare_test_app` và database
+`nurturecare_test` riêng, cùng `ALLOW_DATABASE_TEST_RESET=nurturecare_test` trong `.env`.
+Chạy `.\.venv\Scripts\python.exe -m pytest tests/test_database.py -rs`.
+Thiếu URL sẽ SKIP, không phải PASS. Bộ test yêu cầu database **trống**, local host,
+role owner không có quyền superuser/createdb/createrole và không sở hữu database phát triển.
+Nó thực hiện upgrade → downgrade → upgrade và dọn schema đã tạo sau kiểm thử;
+không chạy downgrade thủ công trên database phát triển. Nếu test bị ngắt và để lại bảng,
+kiểm tra thủ công đúng database test trước khi dọn; không xóa database.
+
+Xem [báo cáo Phase 1.1](docs/phases/PHASE_01_1_DATABASE_VERIFICATION.md) để biết các bước
+chưa được kiểm chứng trên PostgreSQL thực tế.
+
+- Liveness: `GET http://127.0.0.1:8100/api/v1/health`
+- Readiness: `GET http://127.0.0.1:8100/api/v1/health/ready`
+- Swagger: `http://127.0.0.1:8100/docs`
+
 ## Cấu trúc nguồn
 
 ```text
@@ -135,13 +229,23 @@ frontend/
 ├── public/
 ├── src/
 │   ├── app/
+│   │   ├── providers/
+│   │   └── router/
 │   ├── assets/
 │   ├── config/
 │   ├── features/
+│   │   ├── billing/
+│   │   ├── customer-portal/
+│   │   └── các README ranh giới cho feature chưa triển khai
 │   ├── layouts/
 │   ├── mocks/
 │   ├── services/
 │   ├── shared/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   ├── types/
+│   │   └── utils/
 │   └── styles/
 └── tests/
 ```
@@ -186,6 +290,10 @@ Frontend hiện chủ yếu ở mức `Partial` hoặc `Mock/Demo`. Các luồng
 ## Tài liệu dự án
 
 - [Kiến trúc](docs/ARCHITECTURE.md)
+- [Kiến trúc frontend Phase 0](docs/architecture/FRONTEND_ARCHITECTURE.md)
+- [Báo cáo Foundation Phase 0](docs/phases/PHASE_00_FOUNDATION.md)
+- [Báo cáo Phase 1](docs/phases/PHASE_01_ARCHITECTURE_DATABASE.md)
+- [Tiến độ dự án](docs/PROJECT_PROGRESS.md)
 - [Báo cáo refactor](docs/REFACTOR_REPORT.md)
 - [Ánh xạ module](docs/MODULE_MAPPING.md)
 - [Hướng dẫn phát triển](docs/DEVELOPMENT_GUIDE.md)
@@ -194,7 +302,7 @@ Frontend hiện chủ yếu ở mức `Partial` hoặc `Mock/Demo`. Các luồng
 
 Ngoài phạm vi Phase 1/frontend hiện tại:
 
-- Backend và cơ sở dữ liệu.
+- CRUD nghiệp vụ và nghiệm thu cơ sở dữ liệu thực tế (foundation backend đã có).
 - Xác thực, phiên truy cập, RBAC và kiểm tra quyền tại máy chủ.
 - Dịch vụ bảo mật cho mật khẩu, QR truy cập và nhật ký truy vết.
 - Tích hợp cổng thanh toán và đối soát giao dịch.

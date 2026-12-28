@@ -21,6 +21,8 @@ Phase 1 tổ chức frontend hiện có thành cấu trúc feature-based với m
 
 Khi backend tồn tại, feature service nên thay đổi thành API client mà không chuyển state và giao diện sang cơ chế mới.
 
+Chi tiết dependency direction, route và ranh giới service/mock: [Frontend Architecture](architecture/FRONTEND_ARCHITECTURE.md).
+
 ## Giới hạn bảo mật
 
 Frontend chỉ mô phỏng vai trò, xác minh và thanh toán. Backend chưa tồn tại; mọi quyết định bảo mật thực tế phải được triển khai phía máy chủ. Không lưu mật khẩu thật, token hoặc dữ liệu y tế thật trong mock.

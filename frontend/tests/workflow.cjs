@@ -10,6 +10,11 @@ const {
   makeCredential,
   hashPassword,
 } = require(`${process.env.NC_TEST_BUILD}/services/workflow.js`);
+const {
+  isStaffHashRoute,
+  staffHashForView,
+  staffViewFromHash,
+} = require(`${process.env.NC_TEST_BUILD}/app/router/routes.js`);
 
 const [admin, , reception, , doctor, nutrition, cashier] = roles;
 const patient = seedPatients[3],
@@ -115,4 +120,10 @@ test("Temporary credentials are random and represented by a scoped hash", async 
   assert.notEqual(one.hash, one.temporary);
   assert.equal(one.hash, await hashPassword(id, one.temporary));
   assert.notEqual(one.hash, await hashPassword("BN9999", one.temporary));
+});
+test("Staff hash routes resolve views and reject unknown staff paths", () => {
+  assert.equal(staffViewFromHash("#/staff/patients"), "Bệnh nhân");
+  assert.equal(staffHashForView("Tổng quan"), "#/staff/dashboard");
+  assert.equal(isStaffHashRoute("#/staff/unknown"), true);
+  assert.equal(staffViewFromHash("#/staff/unknown"), null);
 });

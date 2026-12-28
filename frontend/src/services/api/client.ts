@@ -5,7 +5,9 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     throw new Error('Backend API has not been configured.');
   }
 
-  const response = await fetch(`${appConfig.apiBaseUrl}${path}`, {
+  const baseUrl = appConfig.apiBaseUrl.replace(/\/$/, '');
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const response = await fetch(`${baseUrl}${normalizedPath}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',

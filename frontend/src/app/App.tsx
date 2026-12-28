@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { bmi, dateVN, foodSeed, initialRecords, key, meals, money, planStates, prices, provider, roles, seedBills, seedDiary, seedMeasures, seedPatients, seedPlans, seedVisits, services, shift, staff, stages, today, uid, type Bill, type Entry, type Log, type Measure, type Patient, type Plan, type RecordItem, type Role, type Visit } from '@/mocks/demo'
+import { bmi, dateVN, key, meals, money, planStates, prices, provider, roles, services, shift, staff, stages, today, uid, type Bill, type Entry, type Log, type Measure, type Patient, type Plan, type Role, type Visit } from '@/mocks/demo'
+import { createInitialAppData, type AppData } from '@/mocks/app-data'
+import type { RecordItem } from '@/mocks/demo'
 import Portal, { customerLogin } from '@/features/customer-portal/Portal'
 import AccountDesk from '@/features/billing/AccountDesk'
 import PaymentDetail from '@/features/billing/PaymentDetail'
@@ -8,6 +10,8 @@ import { Avatar, Badge, Button, Calendar, Chart, Empty, field, FormField, Icon, 
 import { StaffHeader, StaffSidebar } from '@/layouts/staff'
 import { StaffWorkspace } from '@/layouts/staff/StaffWorkspace'
 import { matchSearchText } from '@/shared/utils/text'
+import { useHashRoute } from '@/shared/hooks/useHashRoute'
+import { isStaffHashRoute, staffHashForView, staffViewFromHash } from '@/app/router/routes'
 
 const nav = [
   ['Tổng quan','grid'],['Bệnh nhân','users'],['Lịch khám','calendar'],['Tiếp nhận','clipboard'],['Khám bệnh','steth'],['Dinh dưỡng','leaf'],['Thanh toán','wallet'],
@@ -38,19 +42,18 @@ const descriptions:Record<string,string>={
 type Editor = { kind:string; id?:string; patient?:string; service?:number; title?:string }
 type Message = { text:string; who:'user'|'ai'; action?:'book'|'plan'; patient?:string; done?:string; source?:boolean }
 type Thread = { id:string; owner:Role; title:string; messages:Message[]; patient?:string }
-type Data = { patients:Patient[]; visits:Visit[]; bills:Bill[]; measures:Measure[]; plans:Plan[]; diary:Entry[]; records:Record<string,RecordItem[]>; logs:Log[]; fees:number[]; workflow:Workflow }
-const initial:Data = {patients:seedPatients,visits:seedVisits,bills:seedBills.map((b,i)=>i===2?{...b,received:b.amounts[0],method:'Chuyển khoản',reference:'DEMO-013',recordedAt:`${dateVN(today)} 09:00`}:b),measures:seedMeasures,plans:seedPlans,diary:seedDiary,records:{...initialRecords,'Thực phẩm':foodSeed},logs:[{who:'Hệ thống demo',action:'Khởi tạo',target:'Dữ liệu minh họa',at:`${dateVN(today)} 08:00`,result:'Thành công'}],fees:prices,workflow:{...emptyWorkflow,publications:[{id:'DD1',patient:'BN0001',kind:'roadmap',title:seedPlans[0].title,text:seedPlans[0].note,date:today,actor:'CG. Phạm Bảo Ngọc',plan:seedPlans[0],version:1},{id:'LN01',patient:'BN0001',kind:'reminder',title:'Nhắc theo dõi lịch tái khám',text:'Vui lòng liên hệ phòng khám để kiểm tra lịch tái khám. Nội dung minh họa.',date:today,actor:'BS. Nguyễn Hoàng Yến',version:1},{id:'LH0021',patient:'BN0001',kind:'history',title:'Tóm tắt lượt khám minh họa',text:'Nhân viên phòng khám đã rà soát hồ sơ mẫu. Không phải kết quả y tế thật.',date:today,actor:'BS. Nguyễn Hoàng Yến',version:1}]}}
 
 export default function App(){
-  const [data,setData]=useState(initial)
-  const [portal,setPortal]=useState(()=>location.hash.startsWith('#/customer/')||location.pathname.startsWith('/customer/'))
+  const routeHash = useHashRoute()
+  const [data,setData]=useState<AppData>(createInitialAppData)
+  const [portal,setPortal]=useState(()=>routeHash.startsWith('#/customer/')||location.pathname.startsWith('/customer/'))
   const [fromDemo,setFromDemo]=useState(false)
   const accountLocks=useRef(new Set<string>())
-  useEffect(()=>{const read=()=>setPortal(location.hash.startsWith('#/customer/')||location.pathname.startsWith('/customer/'));window.addEventListener('hashchange',read);return()=>window.removeEventListener('hashchange',read)},[])
+  useEffect(()=>{setPortal(routeHash.startsWith('#/customer/')||location.pathname.startsWith('/customer/'));const staffView=staffViewFromHash(routeHash);if(staffView)setView(staffView)},[routeHash])
   useEffect(()=>{let active=true;void hashPassword('BN0001','MinhHoa2026!').then(hash=>{if(active)setData(d=>d.workflow.accounts.BN0001?d:{...d,workflow:{...d.workflow,accounts:{...d.workflow.accounts,BN0001:{patient:'BN0001',hash,first:true,active:true,version:1}}}})}).catch(()=>{});return()=>{active=false}},[])
   const [role,setRole]=useState<Role>(roles[1])
   const [signedOut,setSignedOut]=useState(false)
-  const [view,setView]=useState('Tổng quan')
+  const [view,setView]=useState(()=>staffViewFromHash(routeHash)||'Tổng quan')
   const [sub,setSub]=useState('')
   const [child,setChild]=useState('BN0001')
   const [context,setContext]=useState('BN0001')
@@ -84,7 +87,7 @@ export default function App(){
   const [slot,setSlot]=useState('09:00')
   const [offline,setOffline]=useState(false)
   const [formError,setFormError]=useState('')
-  const [backup,setBackup]=useState<Data|null>(null)
+  const [backup,setBackup]=useState<AppData|null>(null)
   const parent=false, manager=role===roles[1], admin=role===roles[0], nutrition=role===roles[5], doctor=role===roles[4], nurse=role===roles[3], reception=role===roles[2], cashier=role===roles[6]
   const username=parent?'Nguyễn Thảo Vy':staff.find(s=>s[1]===role)?.[0]||role
   const p=(id:string)=>data.patients.find(x=>x.id===id)
@@ -95,13 +98,15 @@ export default function App(){
   const serviceScope=(v:Visit)=>readable(v.patient)&&(!doctor||v.service!==1)&&(!nutrition||v.service!==0)
   const visits=data.visits.filter(serviceScope)
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(x=>x===text?'':x),3600)}
-  const change=(fn:(d:Data)=>Data, action:string,target:string)=>{
+  const change=(fn:(d:AppData)=>AppData, action:string,target:string)=>{
     const at=nowVN()
     setData(d=>{const next=fn(d);return next===d?d:{...next,logs:[{who:username,role,action,target,at,result:'Thành công'},...next.logs]}})
     notify(action)
   }
   function go(name:string,tab=''){
     setView(name);setSub(tab);setFilter('');setStage('');setGender('');setAge('');setSort(false);setPage(0);setGlobal('');setMobile(false);setAccount(false)
+    const hash=staffHashForView(name)
+    if(hash)location.hash=hash
   }
   function switchRole(next:Role){
     if(next===roles[7]){openPortal();return}
@@ -443,6 +448,8 @@ export default function App(){
   const sections=[nav.slice(0,1),nav.slice(1,6),[nav[6],['Tài khoản khách hàng','shield'] as const],nav.slice(7)]
   const editorTitles:Record<string,string>={appointment:editor?.id?'Đổi lịch hẹn':'Tạo lịch hẹn',walkin:'Tiếp nhận lượt đến trực tiếp',patient:editor?.id?'Chỉnh sửa hồ sơ':'Tạo hồ sơ bệnh nhân',visitDetail:'Chi tiết lịch hẹn',measure:'Ghi nhận chỉ số thể chất',clinical:'Ghi kết quả khám',assessment:'Đánh giá dinh dưỡng',invoice:'Lập hóa đơn',bill:'Chi tiết hóa đơn',plan:'Lộ trình dinh dưỡng',diary:'Ghi nhận theo dõi nội bộ',roadmapPublish:'Xem trước lộ trình công bố',historyPublish:'Công bố lịch sử khám',reminder:'Lời nhắc của bác sĩ'}
   const searchResults=global&&allowed[role].some(x=>['Bệnh nhân','Hồ sơ của trẻ','Thanh toán'].includes(x))?scoped.filter(x=>match(`${x.name} ${x.id}`,global)).slice(0,5):[]
+  const invalidStaffRoute=isStaffHashRoute(routeHash)&&!staffViewFromHash(routeHash)
+  if(invalidStaffRoute)return <main className="grid min-h-dvh place-items-center p-4"><section className={`${panel} grid w-full max-w-md gap-3 p-6 text-center`}><Empty title="Trang không tồn tại" detail="Đường dẫn không thuộc giao diện Back Office hiện tại."/><Button kind="primary" onClick={()=>go('Tổng quan')}>Về trang tổng quan</Button></section></main>
   if(portal)return <Portal workflow={data.workflow} patients={data.patients} back={fromDemo?()=>{history.replaceState(null,'',location.pathname);setPortal(false);setFromDemo(false)}:undefined} onPassword={(id,version,hash)=>setData(d=>{const a=d.workflow.accounts[id];if(!a?.active||a.version!==version)return d;return {...d,workflow:{...d.workflow,accounts:{...d.workflow.accounts,[id]:{...a,hash,first:false,version:version+1}}},logs:[{who:id,role:roles[7],action:'Đã đổi mật khẩu',target:id,at:nowVN(),result:'Thành công'},...d.logs]}})}/>
   if(signedOut)return <main className="grid min-h-dvh place-items-center p-4"><section className={`${panel} grid w-full max-w-md gap-4 p-6`}><Icon name="cross" className="text-brand" size={28}/><h1 className="text-2xl font-bold">NurtureCare</h1><p className="text-muted">Chăm sóc hôm nay, khỏe mạnh ngày mai.</p><FormField label="Chế độ trình diễn"><select className={field} value={role} onChange={e=>switchRole(e.target.value as Role)}>{roles.map(r=><option key={r}>{r}</option>)}</select></FormField><Button kind="primary" onClick={()=>switchRole(role)}>Vào không gian nhân viên</Button><Button onClick={openPortal}>Đăng nhập khách hàng</Button></section></main>
   return <div className="min-h-dvh print:bg-white">

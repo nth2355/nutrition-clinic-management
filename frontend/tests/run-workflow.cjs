@@ -11,6 +11,7 @@ const compile = spawnSync(
     tsc,
     "src/mocks/demo.ts",
     "src/services/workflow.ts",
+    "src/app/router/routes.ts",
     "--module",
     "commonjs",
     "--target",

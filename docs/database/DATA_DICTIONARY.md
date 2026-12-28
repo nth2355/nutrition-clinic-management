@@ -1,0 +1,69 @@
+# Data Dictionary
+
+## Identity
+
+| Table | Field | Type | Nullable | Constraint | Meaning |
+|---|---|---|---|---|---|
+| users | id | UUID | No | PK | Shared identity |
+| users | login_name | varchar(100) | No | Unique | Login name; patient code for customer accounts |
+| users | password_hash | varchar(255) | Yes | - | Password hash only; plain text prohibited |
+| users | active | boolean | No | Default true | Account active state |
+| users | must_change_password | boolean | No | Default false | Requires first-login password change |
+| roles | id/name | UUID/varchar(100) | No | PK/unique | Administrative role |
+| permissions | id/code | UUID/varchar(150) | No | PK/unique | Permission code |
+| user_roles | user_id, role_id | UUID | No | Composite PK/FKs | User-role assignment |
+| role_permissions | role_id, permission_id | UUID | No | Composite PK/FKs | Role-permission assignment |
+
+## Clinic
+
+| Table | Field | Type | Nullable | Constraint | Meaning |
+|---|---|---|---|---|---|
+| patients | public_code | varchar(30) | No | Unique | Customer-visible patient code |
+| patients | full_name | varchar(150) | No | - | Patient display name |
+| patients | birth_date/gender | date/varchar | Yes | - | Demographic fields |
+| patients | allergy_note | text | Yes | - | Recorded allergy information |
+| guardians | id/full_name | UUID/varchar | No | PK | Guardian identity |
+| patient_guardians | patient_id/guardian_id | UUID | No | Composite PK/FKs | Relationship between patient and guardian |
+| appointments | patient_id, date, time_slot | UUID/date/time | No | FK/check | Scheduled appointment |
+| visits | patient_id, appointment_id | UUID | patient No; appointment Yes | FK/unique appointment | Actual or walk-in visit |
+| vital_measurements | height_cm/weight_kg | numeric(5,2) | No | Positive check | Height and weight history |
+| medical_records | visit_id/provider_id | UUID | visit No; provider Yes | Unique visit/FK | Professional record for a visit |
+| prescriptions | medical_record_id/status/notes | UUID/varchar/text | Mixed | FK | Prescription draft or status |
+| medical_reminders | patient_id/title/content | UUID/varchar/text | No | - | Reminder publication state |
+| follow_ups | visit_id/follow_up_date | UUID/date | Visit No | Unique visit | Follow-up schedule |
+
+## Nutrition
+
+| Table | Field | Type | Nullable | Constraint | Meaning |
+|---|---|---|---|---|---|
+| foods | code/name/active | varchar/boolean | Mixed | Unique code | Food catalog |
+| nutrition_assessments | patient_id/assessment_date | UUID/date | No | FKs | Clinical nutrition assessment metadata |
+| nutrition_plans | patient_id/title/status | UUID/varchar/varchar | No | FK | Patient plan header |
+| nutrition_plan_versions | plan_id/version_number/content | UUID/int/text | No | FK only; version uniqueness PLANNED | Versioned plan snapshot; no service enforcement yet |
+
+## Billing
+
+| Table | Field | Type | Nullable | Constraint | Meaning |
+|---|---|---|---|---|---|
+| service_prices | amount/currency/effective_from | numeric/varchar/date | No | Amount >= 0 | Time-bounded service price |
+| invoices | invoice_number/status/issued_on | varchar/varchar/date | No | Unique number | Patient invoice |
+| invoice_items | quantity/unit_price/currency | int/numeric(15,2)/varchar | No | quantity > 0; unit_price >= 0 | Snapshot of billed service |
+| payments | invoice_id/method_id/amount/status | UUID/numeric/varchar | No | FKs | Payment record |
+| invoice_status_history | invoice_id/from_status/to_status | UUID/varchar | Mixed | FK | Auditable status transition |
+
+## Customer and operations
+
+| Table | Field | Type | Nullable | Constraint | Meaning |
+|---|---|---|---|---|---|
+| customer_accounts | patient_id/user_id/active | UUID/UUID/boolean | No | Unique both IDs | One account per patient |
+| audit_logs | actor_id/action/target/result/detail | UUID/varchar/varchar/varchar/text | Actor/detail Yes | FK | Operation audit record |
+
+## Live verification ? 2026-12-28
+
+The dictionary foundation was checked against PostgreSQL 18.6 at revision 20261227_0001.
+See [LIVE_SCHEMA_VERIFICATION.json](LIVE_SCHEMA_VERIFICATION.json) for every reflected
+column, default, nullable flag, PK, FK, unique/check constraint and index.
+user_roles and role_permissions use composite PKs named uq_user_role and uq_role_permission;
+the names are historical, but these are PRIMARY KEY constraints, not separate UNIQUEs.
+The application-side UUID/boolean defaults and updated_at behavior remain as documented.
+Future nutrition version uniqueness and patient-access enforcement remain PLANNED.
