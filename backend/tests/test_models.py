@@ -6,7 +6,7 @@ from app.db.base import Base
 
 def test_all_mappers_configure():
     configure_mappers()
-    assert len(Base.metadata.tables) == 30
+    assert len(Base.metadata.tables) == 32
 
 
 def test_initial_migration_is_independent_of_live_metadata(monkeypatch):

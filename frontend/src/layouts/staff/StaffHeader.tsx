@@ -20,6 +20,7 @@ type StaffHeaderProps = {
   onToggleAccount: () => void;
   onOpenPortal: () => void;
   onSignOut: () => void;
+  onChangePassword: () => void;
 };
 
 export function StaffHeader({
@@ -41,6 +42,7 @@ export function StaffHeader({
   onToggleAccount,
   onOpenPortal,
   onSignOut,
+  onChangePassword,
 }: StaffHeaderProps) {
   return (
     <header className="sticky top-0 z-20 flex min-h-[65px] items-center gap-1.5 border-b border-line bg-white px-2.5 sm:gap-3 sm:px-5 print:hidden">
@@ -77,7 +79,8 @@ export function StaffHeader({
         {accountMenu && (
           <div className={`${panel} absolute right-0 top-full mt-1 grid w-60 gap-2 p-3 shadow-lg`}>
             <strong>{username}</strong><span className="text-muted">{role}</span>
-            <Button onClick={onOpenPortal}>Mở cổng khách hàng</Button>
+            <Button onClick={onChangePassword}>Đổi mật khẩu</Button>
+            <Button onClick={onOpenPortal}>Thông tin cổng khách hàng</Button>
             <Button icon="logout" onClick={onSignOut}>Đăng xuất nhân viên</Button>
             <Button onClick={onToggleAccount}>Đóng menu</Button>
           </div>

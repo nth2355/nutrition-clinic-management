@@ -7,6 +7,29 @@
 | GET | `/api/v1/health` | Liveness | None | `{"status":"ok","service":"nurturecare"}` | No |
 | GET | `/api/v1/health/ready` | PostgreSQL readiness | None | `{"status":"ready","database":"connected"}` or 503 | No |
 
+### Phase 2 authentication
+
+| Method | Endpoint | Purpose | Permission |
+|---|---|---|---|
+| GET | `/api/v1/auth/csrf` | Lấy CSRF token cho session hiện tại | No |
+| POST | `/api/v1/auth/login` | Đăng nhập bằng tài khoản PostgreSQL | No |
+| POST | `/api/v1/auth/logout` | Thu hồi session hiện tại | Authenticated |
+| GET | `/api/v1/auth/me` | Trả identity, roles và permissions | Authenticated |
+| POST | `/api/v1/auth/change-password` | Đổi mật khẩu và xoay phiên | Authenticated |
+
+### Phase 2 administration
+
+| Endpoint prefix | Scope |
+|---|---|
+| `/api/v1/admin/users` | Tài khoản nhân viên, trạng thái, reset mật khẩu, revoke session |
+| `/api/v1/admin/roles` | Vai trò và quyền của vai trò |
+| `/api/v1/admin/permissions` | Catalog permission phía server |
+| `/api/v1/admin/staff` | Hồ sơ nhân viên và liên kết tài khoản |
+| `/api/v1/admin/schedules` | Lịch làm việc và kiểm tra xung đột |
+| `/api/v1/admin/services` | Danh mục dịch vụ |
+
+Tất cả endpoint administration phải được kiểm tra permission phía server. Cookie session là HttpOnly; body write cần `X-CSRF-Token` và Origin hợp lệ.
+
 ## Designed, not implemented
 
 | Method | Endpoint | Permission | Purpose |

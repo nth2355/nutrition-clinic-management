@@ -57,6 +57,20 @@
 |---|---|---|---|---|---|
 | customer_accounts | patient_id/user_id/active | UUID/UUID/boolean | No | Unique both IDs | One account per patient |
 | audit_logs | actor_id/action/target/result/detail | UUID/varchar/varchar/varchar/text | Actor/detail Yes | FK | Operation audit record |
+| auth_sessions | user_id/token_hash/csrf_hash/expires_at/last_seen_at/revoked_at | UUID/varchar/datetime | user/token/CSRF/time No | Unique token hash | Server-side session state; no plaintext token |
+| login_throttles | key_hash/attempts/window_started_at | varchar/integer/datetime | No | PK key hash | Login rate-limit buckets |
+
+## Phase 2 administration additions
+
+| Table | Field | Meaning |
+|---|---|---|
+| staff | job_title, active, user_id | Staff profile, working state and optional unique account link |
+| staff_schedules | work_date, start_time, end_time, canceled | Staff working shifts |
+| services | code, name, category, active | Cataloged clinic/nutrition services |
+
+The Phase 2 migration `20261229_0002` adds session/throttle tables, role codes,
+staff schedule/service fields, normalized login uniqueness and PostgreSQL constraints
+for service categories and schedule time ranges.
 
 ## Live verification ? 2026-12-28
 

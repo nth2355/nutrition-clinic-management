@@ -14,7 +14,7 @@ export function StaffWorkspace({ view, role, allowed, onGo, children }: StaffWor
   if (!allowed.includes(view)) {
     return (
       <section className={panel}>
-        <Empty title="Không có quyền truy cập" detail="Vai trò demo hiện tại không có quyền mở khu vực này." />
+        <Empty title="Không có quyền truy cập" detail="Tài khoản hiện tại không có quyền mở khu vực này." />
         <div className="pb-4 text-center">
           <Button onClick={() => onGo(allowed[0])}>Về trang chính</Button>
         </div>
@@ -26,8 +26,8 @@ export function StaffWorkspace({ view, role, allowed, onGo, children }: StaffWor
     <>
       {children}
       <footer className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-muted">
-        <Badge tone="amber" dot={false}>CHẾ ĐỘ DEMO</Badge>
-        <span>Dữ liệu giả lập trong phiên, không dùng thông tin y tế thật.</span>
+        <Badge tone={['Nhân sự', 'Cài đặt'].includes(view) ? 'green' : 'amber'} dot={false}>{['Nhân sự', 'Cài đặt'].includes(view) ? 'DỮ LIỆU MÁY CHỦ' : 'CHẾ ĐỘ DEMO'}</Badge>
+        <span>{['Nhân sự', 'Cài đặt'].includes(view) ? 'Thay đổi được lưu tại phòng khám.' : 'Phân hệ chưa triển khai backend; chỉ dùng dữ liệu giả lập.'}</span>
       </footer>
     </>
   );
