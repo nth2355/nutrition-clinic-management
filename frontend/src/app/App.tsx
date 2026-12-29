@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { bmi, dateVN, key, meals, money, planStates, prices, provider, roles, services, shift, staff, stages, today, uid, type Bill, type Entry, type Log, type Measure, type Patient, type Plan, type Role, type Visit } from '@/mocks/demo'
 import { createInitialAppData, type AppData } from '@/mocks/app-data'
 import type { RecordItem } from '@/mocks/demo'
-import Portal, { customerLogin } from '@/features/customer-portal/Portal'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { administrationViews, roleLabels } from '@/features/auth/permissions'
+import Administration from '@/features/administration/Administration'
+const customerLogin = '#/customer/login'
 import AccountDesk from '@/features/billing/AccountDesk'
 import PaymentDetail from '@/features/billing/PaymentDetail'
 import { billStatus, canIssue, confirmFunds, eligibility, emptyWorkflow, hashPassword, nowVN, publish, type Workflow } from '@/services/workflow'
@@ -50,9 +53,9 @@ export default function App(){
   const [fromDemo,setFromDemo]=useState(false)
   const accountLocks=useRef(new Set<string>())
   useEffect(()=>{setPortal(routeHash.startsWith('#/customer/')||location.pathname.startsWith('/customer/'));const staffView=staffViewFromHash(routeHash);if(staffView)setView(staffView)},[routeHash])
-  useEffect(()=>{let active=true;void hashPassword('BN0001','MinhHoa2026!').then(hash=>{if(active)setData(d=>d.workflow.accounts.BN0001?d:{...d,workflow:{...d.workflow,accounts:{...d.workflow.accounts,BN0001:{patient:'BN0001',hash,first:true,active:true,version:1}}}})}).catch(()=>{});return()=>{active=false}},[])
-  const [role,setRole]=useState<Role>(roles[1])
-  const [signedOut,setSignedOut]=useState(false)
+  const auth = useAuth()
+  const role = (roleLabels[auth.user!.roles[0]] || roles[2]) as Role
+  const visibleViews = [...(allowed[role] || []).filter(name => !['Nhân sự','Cài đặt','Tài khoản khách hàng'].includes(name)), ...administrationViews(auth.user)]
   const [view,setView]=useState(()=>staffViewFromHash(routeHash)||'Tổng quan')
   const [sub,setSub]=useState('')
   const [child,setChild]=useState('BN0001')
@@ -89,7 +92,7 @@ export default function App(){
   const [formError,setFormError]=useState('')
   const [backup,setBackup]=useState<AppData|null>(null)
   const parent=false, manager=role===roles[1], admin=role===roles[0], nutrition=role===roles[5], doctor=role===roles[4], nurse=role===roles[3], reception=role===roles[2], cashier=role===roles[6]
-  const username=parent?'Nguyễn Thảo Vy':staff.find(s=>s[1]===role)?.[0]||role
+  const username = auth.user!.login_name
   const p=(id:string)=>data.patients.find(x=>x.id===id)
   const children=data.patients.filter(x=>x.owner&&!x.archived)
   const scoped=data.patients.filter(x=>!parent||x.owner)
@@ -108,11 +111,7 @@ export default function App(){
     const hash=staffHashForView(name)
     if(hash)location.hash=hash
   }
-  function switchRole(next:Role){
-    if(next===roles[7]){openPortal();return}
-    setSignedOut(false);setRole(next);go('Tổng quan');setDrawer(false);setEditor(null);setConfirm(null);setProfile('');setPrompt('');setChatSearch('')
-    setThreadId(threads.find(t=>t.owner===next)?.id||'')
-  }
+
   function openPortal(){setDrawer(false);setEditor(null);setConfirm(null);setProfile('');setAccount(false);setMobile(false);setFromDemo(true);location.hash=customerLogin;setPortal(true)}
   function customerOperation(action:'verify'|'issue'|'reset'|'revoke',id:string,hash?:string,proof=false){
     const patient=p(id),w=data.workflow,a=w.accounts[id]
@@ -266,11 +265,7 @@ export default function App(){
   }
   function recordPage(name:string,edit:boolean){return section(name,recordTable(name,edit,true),<>{search(`Tìm ${name.toLocaleLowerCase('vi')}`)}{edit&&<Button icon="plus" onClick={()=>open({kind:'record',title:name})}>Thêm</Button>}{name==='Sao lưu'&&<Button onClick={()=>{setBackup(data);change(d=>({...d,records:{...d.records,'Sao lưu':[{id:uid('SL'),title:'Bản sao phiên demo',detail:dateVN(today),state:'Sẵn sàng khôi phục'},...d.records['Sao lưu']]}}),'Đã chụp bản sao phiên demo','Sao lưu')}}>Chụp bản sao phiên</Button>}</>)}
   function logTable(logs:Log[]){return <Table head={['Người thực hiện','Vai trò','Hành động','Đối tượng','Thời gian','Kết quả']} rows={logs.map(l=>[l.who,l.role||'Hệ thống',l.action,l.target,l.at,<Badge tone={l.result==='Thành công'?'green':'amber'}>{l.result}</Badge>])}/>}
-  function settings(){
-    const items=admin?['Tài khoản','Phân quyền','Kho tri thức','Hoạt động AI','Nhật ký','Sao lưu','Thông báo','Hệ thống']:['Thông báo','Hệ thống']
-    const t=items.includes(sub)?sub:items[0]
-    return <><SectionTitle title="Cài đặt hệ thống" detail={descriptions['Cài đặt']}/>{tabs(items,t)}{t==='Phân quyền'?section('Ma trận quyền truy cập demo',<Table head={['Vai trò','Không gian được truy cập']} rows={roles.map(r=>[<strong>{r}</strong>,<div className="flex flex-wrap gap-1.5">{allowed[r].map(a=><Badge dot={false} key={a}>{a}</Badge>)}</div>])}/>):t==='Nhật ký'||t==='Hoạt động AI'?section(t,logTable(data.logs.filter(l=>(t!=='Hoạt động AI'||l.action.includes('AI'))&&match(`${l.who} ${l.action} ${l.target}`,filter))),search('Tìm nhật ký')):t==='Hệ thống'?section('Cấu hình phiên demo',<div className="space-y-4 p-5"><p className="text-muted">Phân quyền, AI và dữ liệu chỉ được mô phỏng trong phiên này.</p><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={offline} onChange={e=>{setOffline(e.target.checked);notify('Đã cập nhật cấu hình AI mô phỏng')}} className="size-5 accent-teal-700"/> Mô phỏng AI không khả dụng</label></div>):recordPage(t,true)}</>
-  }
+
   function patientSelect(value:string,onChange:(id:string)=>void){
     return <label className="flex w-fit max-w-full flex-wrap items-center gap-2 font-semibold">{parent?'Hồ sơ trẻ':'Hồ sơ bệnh nhân'}<select className={`${field} max-w-full sm:w-auto`} value={value} onChange={e=>onChange(e.target.value)}>{scoped.filter(x=>!x.archived).map(x=><option key={x.id} value={x.id}>{x.name} · {x.id}</option>)}</select></label>
   }
@@ -420,7 +415,7 @@ export default function App(){
     return <div className={`grid gap-3 ${full?'lg:grid-cols-[255px_minmax(0,1fr)]':''}`}>
       {full&&<aside className={`${panel} grid content-start gap-2 p-3`}><h2 className="px-1 text-base font-bold">Hội thoại</h2><Button kind="copilot" icon="plus" onClick={fresh}>Cuộc hội thoại mới</Button><input className={field} aria-label="Tìm lịch sử hội thoại" placeholder="Tìm hội thoại…" value={chatSearch} onChange={e=>setChatSearch(e.target.value)}/><div className="max-h-40 overflow-auto lg:max-h-[440px]">{history.length?history.map(t=><button key={t.id} className={`block min-h-11 w-full truncate rounded-lg px-3 text-left ${t.id===threadId?'bg-brand-soft font-semibold text-brand-hover':'hover:bg-slate-100'}`} onClick={()=>setThreadId(t.id)}>{t.title}</button>):<p className="px-1 py-3 text-muted">Chưa có hội thoại phù hợp.</p>}</div></aside>}
       <section className={`${full?panel:''} grid min-w-0 content-start gap-3 ${full?'p-4 sm:p-5':''}`}><div className="flex flex-wrap items-center justify-between gap-2"><Badge tone="blue">AI nội bộ · Mô phỏng</Badge>{!full&&<Button onClick={fresh} icon="plus">Hội thoại mới</Button>}{(reception||doctor||nutrition)&&patientSelect(aiPatient,id=>{setContext(id);setThreads(t=>t.map(x=>x.id===threadId?{...x,patient:id}:x))})}</div>
-      {offline?<div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-red-900" role="alert"><strong>AI Agent hiện không khả dụng</strong><p>Tiếp tục thao tác trực tiếp tại chức năng nghiệp vụ.</p><Button onClick={()=>{setDrawer(false);go(allowed[role].includes(manual)?manual:allowed[role][0])}}>Mở {allowed[role].includes(manual)?manual:'Tổng quan'}</Button></div>:<>
+      {offline?<div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-red-900" role="alert"><strong>AI Agent hiện không khả dụng</strong><p>Tiếp tục thao tác trực tiếp tại chức năng nghiệp vụ.</p><Button onClick={()=>{setDrawer(false);go(visibleViews.includes(manual)?manual:visibleViews[0])}}>Mở {visibleViews.includes(manual)?manual:'Tổng quan'}</Button></div>:<>
       <div className="grid max-h-[48vh] min-h-32 content-start gap-3 overflow-auto rounded-xl bg-slate-50 p-3" aria-live="polite">
       {!currentThread?.messages.length&&<div className="grid gap-2 p-2"><Icon name="spark" className="text-brand"/><h2 className="text-lg font-bold">Tôi có thể hỗ trợ gì?</h2><p className="text-muted">Chọn tác vụ gợi ý hoặc gửi yêu cầu trên dữ liệu demo.</p></div>}
       {currentThread?.messages.map((m,i)=><article key={i} className={`max-w-full break-words rounded-xl border p-3 leading-relaxed ${m.who==='user'?'ml-5 justify-self-end border-blue-200 bg-brand-soft':'mr-3 border-line bg-white'}`}><p className="mb-1 font-bold">{m.who==='ai'?'NurtureCare AI':'Bạn'}</p><p>{m.text}</p>{m.source&&<details className="mt-2 rounded-md border border-line px-2"><summary className="min-h-11 content-center text-sm font-semibold text-brand-hover">Nguồn tham khảo · Minh họa</summary><p className="pb-2 text-muted">Dữ liệu nội bộ phiên demo. {data.records['Kho tri thức'].find(x=>x.id==='TL01'&&x.state.startsWith('Đã duyệt'))?.title||'Không có tài liệu đã duyệt'}. Không phải nguồn tư vấn y tế đã xác thực.</p></details>}{m.action&&<div className="mt-2 space-y-2 rounded-lg border border-blue-200 bg-brand-soft p-3"><strong>{m.action==='book'?'Xác nhận đặt lịch':'Xác nhận tạo bản nháp'}</strong><p>{p(m.patient||'')?.name}</p>{m.action==='book'&&<><p>Tư vấn dinh dưỡng · CG. Phạm Bảo Ngọc · {dateVN(key(shift(7)))}</p>{!m.done&&<FormField label="Khung giờ minh họa"><select className={field} value={slot} onChange={e=>setSlot(e.target.value)}>{['09:00','10:30','14:00'].map(t=><option key={t} disabled={data.visits.some(v=>v.day===key(shift(7))&&v.time===t&&v.service!==0&&v.stage!==8)}>{t}</option>)}</select></FormField>}</>}{m.done?<Badge tone={m.done.includes('hủy')?'slate':'green'}>{m.done}</Badge>:<div className="flex flex-wrap gap-2"><Button kind="primary" onClick={()=>resolve(i,m)}>{m.action==='book'?'Xác nhận đặt lịch':'Tạo bản nháp'}</Button><Button onClick={()=>resolve(i,m,true)}>Hủy</Button></div>}</div>}</article>)}
@@ -439,19 +434,18 @@ export default function App(){
       case 'Khám bệnh':return clinical()
       case 'Dinh dưỡng':return nutritionView()
       case 'Thanh toán':return billList()
-      case 'Nhân sự':return <><SectionTitle title="Nhân sự & vận hành" detail={descriptions[view]}/>{tabs(['Nhân sự','Lịch làm việc','Danh mục dịch vụ'])}{recordPage(sub||'Nhân sự',true)}</>
-      case 'Cài đặt':return settings()
+      case 'Nhân sự':return <Administration area="operations"/>
+      case 'Cài đặt':return <Administration area="accounts"/>
       case 'AI Agent':return <><SectionTitle title="AI Agent" detail={descriptions[view]} actions={admin&&<Button onClick={()=>go('Cài đặt','Kho tri thức')}>Kho tri thức</Button>}/>{aiContent(true)}</>
       case 'Tài khoản khách hàng':return <><SectionTitle title={view} detail="Xác minh người giám hộ, đối chiếu thanh toán và quản lý quyền truy cập theo mã bệnh nhân."/><AccountDesk key={role} role={role} patients={data.patients} bills={data.bills} workflow={data.workflow} save={customerOperation} openPortal={openPortal}/></>
     }
   }
   const sections=[nav.slice(0,1),nav.slice(1,6),[nav[6],['Tài khoản khách hàng','shield'] as const],nav.slice(7)]
   const editorTitles:Record<string,string>={appointment:editor?.id?'Đổi lịch hẹn':'Tạo lịch hẹn',walkin:'Tiếp nhận lượt đến trực tiếp',patient:editor?.id?'Chỉnh sửa hồ sơ':'Tạo hồ sơ bệnh nhân',visitDetail:'Chi tiết lịch hẹn',measure:'Ghi nhận chỉ số thể chất',clinical:'Ghi kết quả khám',assessment:'Đánh giá dinh dưỡng',invoice:'Lập hóa đơn',bill:'Chi tiết hóa đơn',plan:'Lộ trình dinh dưỡng',diary:'Ghi nhận theo dõi nội bộ',roadmapPublish:'Xem trước lộ trình công bố',historyPublish:'Công bố lịch sử khám',reminder:'Lời nhắc của bác sĩ'}
-  const searchResults=global&&allowed[role].some(x=>['Bệnh nhân','Hồ sơ của trẻ','Thanh toán'].includes(x))?scoped.filter(x=>match(`${x.name} ${x.id}`,global)).slice(0,5):[]
+  const searchResults=global&&visibleViews.some(x=>['Bệnh nhân','Hồ sơ của trẻ','Thanh toán'].includes(x))?scoped.filter(x=>match(`${x.name} ${x.id}`,global)).slice(0,5):[]
   const invalidStaffRoute=isStaffHashRoute(routeHash)&&!staffViewFromHash(routeHash)
   if(invalidStaffRoute)return <main className="grid min-h-dvh place-items-center p-4"><section className={`${panel} grid w-full max-w-md gap-3 p-6 text-center`}><Empty title="Trang không tồn tại" detail="Đường dẫn không thuộc giao diện Back Office hiện tại."/><Button kind="primary" onClick={()=>go('Tổng quan')}>Về trang tổng quan</Button></section></main>
-  if(portal)return <Portal workflow={data.workflow} patients={data.patients} back={fromDemo?()=>{history.replaceState(null,'',location.pathname);setPortal(false);setFromDemo(false)}:undefined} onPassword={(id,version,hash)=>setData(d=>{const a=d.workflow.accounts[id];if(!a?.active||a.version!==version)return d;return {...d,workflow:{...d.workflow,accounts:{...d.workflow.accounts,[id]:{...a,hash,first:false,version:version+1}}},logs:[{who:id,role:roles[7],action:'Đã đổi mật khẩu',target:id,at:nowVN(),result:'Thành công'},...d.logs]}})}/>
-  if(signedOut)return <main className="grid min-h-dvh place-items-center p-4"><section className={`${panel} grid w-full max-w-md gap-4 p-6`}><Icon name="cross" className="text-brand" size={28}/><h1 className="text-2xl font-bold">NurtureCare</h1><p className="text-muted">Chăm sóc hôm nay, khỏe mạnh ngày mai.</p><FormField label="Chế độ trình diễn"><select className={field} value={role} onChange={e=>switchRole(e.target.value as Role)}>{roles.map(r=><option key={r}>{r}</option>)}</select></FormField><Button kind="primary" onClick={()=>switchRole(role)}>Vào không gian nhân viên</Button><Button onClick={openPortal}>Đăng nhập khách hàng</Button></section></main>
+  if(portal)return <main className="grid min-h-dvh place-items-center p-4"><section className={panel+' grid max-w-md gap-4 p-6'}><Empty title="Cổng khách hàng chưa phát hành" detail="Vòng đời tài khoản khách hàng thuộc Phase 6."/><Button onClick={()=>{setPortal(false);location.hash='#/staff/dashboard'}}>Về Back Office</Button></section></main>
   return <div className="min-h-dvh print:bg-white">
     <StaffSidebar
       collapsed={collapsed}
@@ -460,12 +454,11 @@ export default function App(){
       view={view}
       username={username}
       sections={sections}
-      allowed={allowed[role]}
+      allowed={visibleViews}
       onGo={go}
-      onSwitchRole={switchRole}
       onToggleCollapse={()=>setCollapsed(!collapsed)}
       onCloseMobile={()=>setMobile(false)}
-      onSignOut={()=>{setAccount(false);setSignedOut(true)}}
+      onSignOut={()=>{setAccount(false);void auth.logout()}}
     />
     <div className={collapsed?'lg:pl-[76px]':'lg:pl-[236px]'}>
       <StaffHeader
@@ -476,7 +469,7 @@ export default function App(){
         global={global}
         accountMenu={account}
         unread={data.records['Thông báo'].some((item)=>item.state==='Chưa đọc')}
-        showAI={allowed[role].includes('AI Agent')}
+        showAI={visibleViews.includes('AI Agent')}
         searchResults={searchResults}
         onToggleCollapse={()=>setCollapsed(!collapsed)}
         onToggleMobile={()=>setMobile(true)}
@@ -486,10 +479,11 @@ export default function App(){
         onLaunchAI={()=>launchAI()}
         onToggleAccount={()=>setAccount(!account)}
         onOpenPortal={openPortal}
-        onSignOut={()=>{setAccount(false);setSignedOut(true)}}
+        onChangePassword={()=>{location.hash='#/auth/change-password'}}
+        onSignOut={()=>{setAccount(false);void auth.logout()}}
       />
       <main className={`mx-auto grid max-w-[1600px] gap-4 px-3 pb-7 pt-5 sm:gap-4 sm:px-6 sm:pt-6 ${parent?'pb-24 lg:pb-7':''} print:hidden`}>
-        <StaffWorkspace view={view} role={role} allowed={allowed[role]} onGo={go}>
+        <StaffWorkspace view={view} role={role} allowed={visibleViews} onGo={go}>
           {workspace()}
         </StaffWorkspace>
       </main>
@@ -497,7 +491,7 @@ export default function App(){
     {profile&&readable(profile)&&p(profile)&&<Modal key={profile} title="Hồ sơ bệnh nhân" onClose={()=>setProfile('')}>{profileContent(p(profile)!)}</Modal>}
     {editor&&<Modal key={`${editor.kind}-${editor.id}-${editor.title}`} title={editorTitles[editor.kind]||editor.title||'Chi tiết'} onClose={()=>setEditor(null)}>{editorContent(editor)}</Modal>}
     {confirm&&<Modal title={confirm.title} onClose={()=>setConfirm(null)}><p className="mb-4 text-muted">{confirm.detail}</p><div className="flex justify-end gap-2"><Button onClick={()=>setConfirm(null)}>Hủy</Button><Button kind="primary" onClick={()=>{confirm.run();setConfirm(null)}}>Xác nhận</Button></div></Modal>}
-    {drawer&&allowed[role].includes('AI Agent')&&<Modal drawer title="NurtureCare AI" onClose={()=>setDrawer(false)}>{aiContent(false)}</Modal>}
+    {drawer&&visibleViews.includes('AI Agent')&&<Modal drawer title="NurtureCare AI" onClose={()=>setDrawer(false)}>{aiContent(false)}</Modal>}
     {toast&&<div role="status" className="fixed bottom-5 right-4 z-50 flex max-w-[90vw] items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3 font-semibold text-blue-900 shadow-lg print:hidden"><Icon name="check"/> {toast}</div>}
   </div>
 }

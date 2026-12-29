@@ -83,3 +83,13 @@ PK/FK columns, unique/check names and index declarations match ORM; all catalog 
 are validated. `alembic check` reports no new upgrade operations. Test rollback/upgrade
 and 9 PostgreSQL integration cases pass. Full evidence (no credentials or record contents):
 [LIVE_SCHEMA_VERIFICATION.json](LIVE_SCHEMA_VERIFICATION.json).
+
+## Phase 2 migration (2026-12-29)
+
+Revision `20261229_0002` adds `auth_sessions`, `login_throttles`, role codes,
+`staff.job_title`, `staff_schedules.canceled`, `services.category`,
+staff schedule indexes, normalized login-name uniqueness and PostgreSQL checks
+for schedule time ranges and service categories.
+
+No applied migration is edited or reset. Development and test databases are upgraded
+by Alembic; live verification reports revision head `20261229_0002`.

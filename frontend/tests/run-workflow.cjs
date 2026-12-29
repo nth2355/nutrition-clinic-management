@@ -12,6 +12,7 @@ const compile = spawnSync(
     "src/mocks/demo.ts",
     "src/services/workflow.ts",
     "src/app/router/routes.ts",
+    "src/features/auth/permissions.ts",
     "--module",
     "commonjs",
     "--target",
@@ -32,7 +33,7 @@ if (compile.status !== 0) {
 
 const test = spawnSync(
   process.execPath,
-  ["--test", "tests/workflow.cjs"],
+  ["--test", "tests/workflow.cjs", "tests/auth-permissions.cjs"],
   {
     cwd: process.cwd(),
     encoding: "utf8",

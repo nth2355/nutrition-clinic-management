@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import Boolean, ForeignKey, PrimaryKeyConstraint, String
+from sqlalchemy import Boolean, ForeignKey, PrimaryKeyConstraint, String, Index, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -10,6 +10,7 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 class Role(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "roles"
 
+    code: Mapped[str | None] = mapped_column(String(30), unique=True)
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     permissions: Mapped[list["Permission"]] = relationship(
         secondary="role_permissions",
@@ -60,3 +61,5 @@ class UserRole(Base):
 
     user_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), primary_key=True)
     role_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("roles.id"), primary_key=True)
+
+Index("uq_users_login_normalized", func.lower(User.login_name), unique=True)

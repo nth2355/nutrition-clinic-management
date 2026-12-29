@@ -13,7 +13,6 @@ type StaffSidebarProps = {
   sections: readonly NavGroup[];
   allowed: readonly string[];
   onGo: (name: string) => void;
-  onSwitchRole: (role: Role) => void;
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
   onSignOut: () => void;
@@ -28,7 +27,6 @@ export function StaffSidebar({
   sections,
   allowed,
   onGo,
-  onSwitchRole,
   onToggleCollapse,
   onCloseMobile,
   onSignOut,
@@ -74,15 +72,7 @@ export function StaffSidebar({
             );
           })}
         </nav>
-        <div className="mx-3 mb-2 mt-3 shrink-0 rounded-xl border border-line bg-slate-50 p-2.5">
-          <div className={`flex items-center gap-2 font-semibold text-slate-700 ${collapsed ? 'lg:justify-center' : ''}`}>
-            <Icon name="switch" size={16} />
-            <span className={collapsed ? 'lg:sr-only' : ''}>Chế độ trình diễn</span>
-          </div>
-          <select aria-label="Chế độ trình diễn — chuyển vai trò" value={role} onChange={(event) => onSwitchRole(event.target.value as Role)} className={`${field} mt-2 px-1.5 ${collapsed ? 'lg:px-0 lg:text-[0px]' : ''}`}>
-            {roles.map((item) => <option className="text-sm" key={item}>{item}</option>)}
-          </select>
-        </div>
+        <div className="mx-3 mb-2 mt-3 rounded-xl border border-line bg-slate-50 p-2.5"><span className={collapsed ? 'lg:sr-only' : 'text-sm text-muted'}>{role}</span></div>
         <div className={`mx-3 mb-2 flex items-center gap-2 border-t border-line pt-2 ${collapsed ? 'lg:justify-center' : ''}`}>
           <div className={`flex min-w-0 flex-1 items-center gap-2 ${collapsed ? 'lg:hidden' : ''}`}>
             <Avatar name={username} />

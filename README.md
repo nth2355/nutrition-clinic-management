@@ -2,7 +2,10 @@
 
 Ứng dụng web quản lý phòng khám nhi và tư vấn dinh dưỡng cho trẻ em, tích hợp giao diện AI Agent phục vụ nhân viên nội bộ và Cổng thông tin khách hàng dành cho phụ huynh hoặc người giám hộ.
 
-Đây là bản frontend mô phỏng bằng React, TypeScript, Vite và Tailwind CSS v4. Dữ liệu được lưu trong phiên trình duyệt; chưa triển khai backend, cơ sở dữ liệu, xác thực máy chủ, thanh toán trực tuyến hay tích hợp LLM/RAG thực tế.
+Đây là ứng dụng ReactJS + TypeScript + Vite + Tailwind CSS v4 với backend FastAPI,
+PostgreSQL, session authentication và RBAC. Phase 2 đã triển khai authentication,
+QT01–QT05 và frontend administration dùng dữ liệu backend. Các phân hệ clinic,
+nutrition, billing, AI Agent và Customer Portal ngoài phạm vi Phase 2 vẫn ở trạng thái demo hoặc PLANNED.
 
 ## Mục tiêu của hệ thống
 
@@ -124,6 +127,29 @@ VITE_API_BASE_URL=
 ```
 
 Ứng dụng chạy mặc định trên `http://localhost:8443`.
+
+## Phase 2 — Authentication và quản trị
+
+Frontend sử dụng backend authentication thật. Backend chạy tại `http://127.0.0.1:8100`
+và frontend gửi cookie credentials cùng CSRF token cho write request.
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m scripts.bootstrap_admin
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8100
+```
+
+Bootstrap không nhận mật khẩu qua command line hoặc biến môi trường. Nó kiểm tra
+đăng nhập và mật khẩu bằng prompt ẩn; không ghi hoặc reset mật khẩu admin hiện có.
+
+```powershell
+cd frontend
+npm.cmd run dev
+```
+
+Đăng nhập bằng tài khoản quản trị đã bootstrap. Tài khoản tạm bắt buộc đổi mật khẩu.
+Không dùng tài khoản demo/capability demo để vượt qua backend.
 
 ## Kiểm tra
 
@@ -260,7 +286,8 @@ frontend/
 
 ## Hướng dẫn trình diễn
 
-Chọn vai trò bằng **Chế độ trình diễn**:
+Các luồng Phase 2 dùng tài khoản thật đã bootstrap. Các phân hệ demo tương lai
+vẫn có thể hiển thị trong **Chế độ trình diễn**:
 
 - Quản trị viên, quản lý, lễ tân, điều dưỡng, bác sĩ, chuyên gia dinh dưỡng và thu ngân truy cập không gian nhân viên.
 - Khách hàng mở Cổng khách hàng qua `#/customer/login`.
