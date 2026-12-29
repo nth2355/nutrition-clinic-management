@@ -33,7 +33,7 @@ if (compile.status !== 0) {
 
 const test = spawnSync(
   process.execPath,
-  ["--test", "tests/workflow.cjs", "tests/auth-permissions.cjs"],
+  ["--test", "tests/workflow.cjs", "tests/auth-permissions.cjs", "tests/api-session.cjs"],
   {
     cwd: process.cwd(),
     encoding: "utf8",

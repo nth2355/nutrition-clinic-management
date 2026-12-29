@@ -443,3 +443,70 @@ def test_duplicate_account_rolls_back_without_leaking_secret(system):
         assert db.scalar(select(func.count()).select_from(User)) == 1
         assert db.scalar(select(func.count()).select_from(AuditLog).where(
             AuditLog.action == "users.create")) == 0
+
+
+@pytest.mark.parametrize("change", ["revoke", "disable_user", "disable_staff"])
+def test_password_rotation_revalidates_after_concurrent_revocation(system, monkeypatch, change):
+    from app.modules.auth.security import revoke_sessions
+    client, engine, password, admin_id = system
+    assert login(client, password).status_code == 200
+    headers = csrf(client)
+    original = Session.scalar
+    injected = False
+
+    def interleave(db, statement, *args, **kwargs):
+        nonlocal injected
+        descriptions = getattr(statement, "column_descriptions", [])
+        if not injected and getattr(statement, "_for_update_arg", None) is not None and any(
+                item.get("entity") is User for item in descriptions):
+            injected = True
+            with Session(engine) as concurrent:
+                user = concurrent.get(User, admin_id)
+                if change == "disable_user":
+                    user.active = False
+                if change == "disable_staff":
+                    concurrent.add(Staff(user_id=user.id, display_name="Synthetic inactive staff", active=False))
+                revoke_sessions(concurrent, user.id)
+                concurrent.commit()
+        return original(db, statement, *args, **kwargs)
+
+    monkeypatch.setattr(Session, "scalar", interleave)
+    response = client.post("/api/v1/auth/change-password", headers=headers, json={
+        "current_password": password, "new_password": secrets.token_urlsafe(12)})
+    assert injected
+    assert response.status_code == 401
+    with Session(engine) as db:
+        assert verify_password(db.get(User, admin_id).password_hash, password)
+        assert db.scalar(select(func.count()).select_from(AuthSession).where(
+            AuthSession.user_id == admin_id, AuthSession.revoked_at.is_(None))) == 0
+
+
+def test_session_context_matches_csrf_and_changes_on_login(system):
+    client, _, password, _ = system
+    anonymous = client.get("/api/v1/auth/csrf").json()
+    response = login(client, password)
+    identity = response.json()
+    assert "session_context" in identity
+    assert identity["session_context"] != anonymous.get("session_context")
+    assert client.get("/api/v1/auth/me").json()["session_context"] == identity["session_context"]
+    assert client.get("/api/v1/auth/csrf").json()["session_context"] == identity["session_context"]
+    assert login(client, password).json()["session_context"] != identity["session_context"]
+
+
+@pytest.mark.parametrize("source", ["recognized_role", "unknown_role"])
+def test_legacy_grants_cannot_exceed_server_policy(system, source):
+    from app.shared.models import Permission
+    client, engine, _, _ = system
+    user_id, name, password = add_user(engine, "doctor")
+    with Session(engine) as db:
+        user = db.get(User, user_id)
+        role = user.roles[0] if source == "recognized_role" else Role(name="Legacy synthetic role")
+        db.add(role)
+        role.permissions.append(db.scalar(select(Permission).where(Permission.code == "users.read")))
+        if source == "unknown_role":
+            user.roles.append(role)
+        db.commit()
+    identity = login(client, password, name).json()
+    assert "users.read" not in identity["permissions"]
+    assert "users.read" not in client.get("/api/v1/auth/me").json()["permissions"]
+    assert client.get("/api/v1/admin/users").status_code == 403

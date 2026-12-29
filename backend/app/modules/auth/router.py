@@ -9,6 +9,7 @@ from app.modules.administration.models import Staff
 from .schemas import LoginBody, PasswordBody
 from .passwords import hash_password, verify_password, hasher
 from .audit import audit
+from .policy import effective_permissions
 from .security import (Identity, get_current_user, identity_data, find_session,
                        new_session, require_csrf, revoke_sessions, utcnow,
                        digest, throttle, check_origin)
@@ -26,7 +27,7 @@ def csrf(request: Request, response: Response, db: Session = Depends(get_db)):
     else:
         session, token = new_session(db, response)
     db.commit()
-    return {"csrf_token": token}
+    return {"csrf_token": token, "session_context": str(session.id)}
 
 
 @router.post("/login")
@@ -48,7 +49,7 @@ def login(body: LoginBody, request: Request, response: Response,
     audit(db, "auth.login", "session", actor_id=user.id)
     db.commit()
     return identity_data(Identity(user, session, {r.code for r in user.roles if r.code},
-                                 {p.code for r in user.roles for p in r.permissions}))
+                                 effective_permissions(user)))
 
 
 @router.get("/me")
@@ -67,11 +68,18 @@ def logout(response: Response, current: Identity = Depends(get_current_user),
 
 
 @router.post("/change-password")
-def change_password(body: PasswordBody, response: Response,
+def change_password(body: PasswordBody, request: Request, response: Response,
                     current: Identity = Depends(get_current_user),
                     checked=Depends(require_csrf), db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.id == current.user.id).with_for_update()
                      .execution_options(populate_existing=True))
+    # Serialize with account/session revocation, then refresh the original session.
+    session = find_session(request, db, lock=True)
+    staff = db.scalar(select(Staff).where(Staff.user_id == current.user.id)
+                      .execution_options(populate_existing=True))
+    if (not user or not user.active or (staff and not staff.active)
+            or not session or session.user_id != user.id):
+        raise HTTPException(401, "Authentication required")
     if not verify_password(user.password_hash, body.current_password.get_secret_value()):
         raise HTTPException(400, "Current password is incorrect")
     if body.new_password.get_secret_value() == body.current_password.get_secret_value():

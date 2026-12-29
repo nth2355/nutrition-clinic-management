@@ -1,5 +1,5 @@
 export type CurrentUser = {
-  id: string; login_name: string; roles: string[]; permissions: string[]; must_change_password: boolean;
+  session_context: string; id: string; login_name: string; roles: string[]; permissions: string[]; must_change_password: boolean;
 };
 export const roleLabels: Record<string, string> = {
   admin: 'Quản trị viên', manager: 'Quản lý phòng khám', receptionist: 'Nhân viên lễ tân',

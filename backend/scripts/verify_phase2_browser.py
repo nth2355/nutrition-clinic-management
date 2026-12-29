@@ -43,8 +43,10 @@ def main():
                 raise SystemExit("Verification port is already in use; no process was stopped")
     suffix = secrets.token_hex(5)
     admin_name, employee_name = "phase2.e2e." + suffix, "phase2.employee." + suffix
-    admin_password, temporary, final_password = (secrets.token_urlsafe(24) for _ in range(3))
+    admin_password, temporary, final_password = (secrets.token_urlsafe(12) for _ in range(3))
     staff_name, service_code = "Synthetic E2E " + suffix, "E2E_" + suffix.upper()
+    second_name = "phase2.second." + suffix
+    stale_name = "phase2.stale." + suffix
     owned_users = []
     processes = []
     stage = "setup"
@@ -62,6 +64,10 @@ def main():
             admin.roles = [db.scalar(select(Role).where(Role.code == "admin"))]
             db.add(admin); db.flush(); owned_users.append(admin.id)
             audit(db, "verification.account_created", "user", admin.id, admin.id)
+            second = User(login_name=second_name, password_hash=hash_password(admin_password),
+                          active=True, must_change_password=False)
+            second.roles = list(admin.roles)
+            db.add(second); db.flush(); owned_users.append(second.id)
             db.commit()
         env = os.environ.copy()
         env["CORS_ORIGINS"], env["PUBLIC_API_ORIGIN"] = UI, API
@@ -107,6 +113,29 @@ def main():
             assert page.evaluate("Object.keys(sessionStorage).length") == 0
             assert get_settings().cookie_name not in page.evaluate("document.cookie")
             done("refresh restores HttpOnly session without web storage")
+            stage = "cross-tab session change"
+            page.get_by_role("button", name="Tạo tài khoản", exact=True).click()
+            stale_dialog = page.get_by_role("dialog")
+            stale_dialog.locator('input[name="login_name"]').fill(stale_name)
+            stale_dialog.locator('input[name="temporary_password"]').fill(temporary)
+            stale_dialog.get_by_label("Bác sĩ", exact=True).check()
+            second_tab = context.new_page()
+            second_tab.goto(UI)
+            csrf_response = context.request.get(API + "/api/v1/auth/csrf", headers={"Origin": UI})
+            assert csrf_response.status == 200
+            response = context.request.post(API + "/api/v1/auth/login",
+                headers={"Origin": UI, "X-CSRF-Token": csrf_response.json()["csrf_token"]},
+                data={"login_name": second_name, "password": admin_password})
+            assert response.status == 200
+            stale_dialog.get_by_role("button", name="Xác nhận", exact=True).evaluate("(button) => button.click()")
+            stale_dialog.wait_for(state="hidden")
+            with SessionLocal() as db:
+                stale = db.scalar(select(User).where(User.login_name == stale_name))
+                if stale:
+                    owned_users.append(stale.id)
+                assert stale is None
+            second_tab.close()
+            done("cross-tab account switch discards stale form without creating an account")
             stage = "create employee"
             page.get_by_role("button", name="Tạo tài khoản", exact=True).click()
             dialog = page.get_by_role("dialog")

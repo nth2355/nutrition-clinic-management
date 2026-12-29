@@ -58,3 +58,9 @@ def seed_permissions(db):
         from .audit import audit
         audit(db, "permissions.catalog_initialized", "role_catalog")
     db.flush()
+
+
+def effective_permissions(user):
+    """Stored grants may revoke policy rights, never expand their server-owned ceiling."""
+    return {p.code for role in user.roles for p in role.permissions
+            if p.code in ROLE_CEILINGS.get(role.code, set())}

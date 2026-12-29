@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { apiRequest, ApiError, clearCsrf } from '@/services/api/client';
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { apiRequest, ApiError, bindSession, clearCsrf } from '@/services/api/client';
 import type { CurrentUser } from './permissions';
 
 type AuthState = {
@@ -12,21 +12,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState('');
+  const refreshSequence = useRef(0);
   const refresh = useCallback(async () => {
-    try { setUser(await apiRequest<CurrentUser>('/auth/me')); setError(''); }
-    catch (e) { setUser(null); setError(e instanceof ApiError && e.status === 401 ? '' : (e as Error).message); }
-    finally { setChecking(false); }
+    const sequence = ++refreshSequence.current;
+    try {
+      const identity = await apiRequest<CurrentUser>('/auth/me');
+      if (sequence !== refreshSequence.current) return;
+      if (!identity.session_context) throw new Error('Invalid session response');
+      bindSession(identity.session_context); setUser(identity); setError('');
+    } catch (e) {
+      if (sequence !== refreshSequence.current) return;
+      bindSession(null); setUser(null);
+      setError(e instanceof ApiError && e.status === 401 ? '' : (e as Error).message);
+    } finally {
+      if (sequence === refreshSequence.current) setChecking(false);
+    }
   }, []);
   useEffect(() => {
     void refresh();
-    const expired = () => { setUser(null); setChecking(false); };
+    const expired = () => { ++refreshSequence.current; bindSession(null); setUser(null); setChecking(false); };
     const changed = () => { void refresh(); };
+    const sessionChanged = () => { setChecking(true); void refresh(); };
     window.addEventListener('auth:unauthorized', expired);
     window.addEventListener('auth:permissions-changed', changed);
+    window.addEventListener('auth:session-changed', sessionChanged);
     window.addEventListener('focus', changed);
     return () => {
+      ++refreshSequence.current;
       window.removeEventListener('auth:unauthorized', expired);
       window.removeEventListener('auth:permissions-changed', changed);
+      window.removeEventListener('auth:session-changed', sessionChanged);
       window.removeEventListener('focus', changed);
     };
   }, [refresh]);
@@ -34,17 +49,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const identity = await apiRequest<CurrentUser>('/auth/login', {
       method: 'POST', body: JSON.stringify({ login_name, password }),
     });
-    clearCsrf(); setUser(identity); setError('');
+    ++refreshSequence.current; bindSession(identity.session_context); clearCsrf(); setUser(identity); setError('');
   };
   const logout = async () => {
-    try { await apiRequest('/auth/logout', { method: 'POST' }); clearCsrf(); setUser(null); setError(''); }
+    try { await apiRequest('/auth/logout', { method: 'POST' }); ++refreshSequence.current; bindSession(null); clearCsrf(); setUser(null); setError(''); }
     catch (e) { setError((e as Error).message); }
   };
   const changePassword = async (current_password: string, new_password: string) => {
     await apiRequest('/auth/change-password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) });
     clearCsrf(); await refresh();
   };
-  return <Context.Provider value={{ user, checking, error, refresh, login, logout, changePassword }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ user, checking, error, refresh, login, logout, changePassword }}><Fragment key={user?.session_context || 'anonymous'}>{children}</Fragment></Context.Provider>;
 }
 export function useAuth() {
   const state = useContext(Context);

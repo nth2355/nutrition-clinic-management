@@ -13,6 +13,7 @@ from app.shared.models import User
 from app.modules.administration.models import Staff
 from .models import AuthSession, LoginThrottle
 from .audit import audit
+from .policy import effective_permissions
 
 
 def utcnow():
@@ -51,7 +52,7 @@ def find_session(request: Request, db: Session, lock=False):
         return None
     stmt = select(AuthSession).where(AuthSession.token_hash == digest(token))
     if lock:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
     session = db.scalar(stmt)
     now = utcnow()
     if not session or session.revoked_at or session.expires_at <= now or (
@@ -96,7 +97,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> Identit
     if not user or not user.active or (staff and not staff.active):
         raise HTTPException(401, "Authentication required")
     roles = {r.code for r in user.roles if r.code}
-    permissions = {p.code for r in user.roles for p in r.permissions}
+    permissions = effective_permissions(user)
     session.last_seen_at = utcnow()
     db.commit()
     return Identity(user, session, roles, permissions)
@@ -104,6 +105,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> Identit
 
 def identity_data(identity: Identity):
     return {"id": str(identity.user.id), "login_name": identity.user.login_name,
+            "session_context": str(identity.session.id),
             "roles": sorted(identity.roles), "permissions": sorted(identity.permissions),
             "must_change_password": identity.user.must_change_password}
 
