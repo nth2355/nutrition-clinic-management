@@ -82,3 +82,64 @@ def test_unauthenticated_and_customer_patient_directory_denied(clinic):
     with TestClient(app) as client:
         assert client.get("/api/v1/clinic/patients").status_code == 401
     assert clinic.request("customer", "GET", "/patients").status_code == 403
+
+
+def test_dual_role_nurse_assignment_does_not_grant_doctor_history_or_writes(clinic):
+    from app.shared.models import User, Role
+    patient = clinic.patient()
+    clinic.assigned_visit(patient["id"])
+    with Session(clinic.engine) as db:
+        user = db.get(User, clinic.accounts["nurse"]["id"])
+        user.roles.append(db.scalar(select(Role).where(Role.code == "doctor")))
+        db.get(Patient, patient["id"]).medical_history_note = "Synthetic doctor-only history"
+        db.commit()
+    response = clinic.request("nurse", "GET", f"/patients/{patient['id']}/clinical-profile")
+    assert response.status_code == 200
+    assert "medical_history_note" not in response.json()
+    response = clinic.request("nurse", "PUT", f"/patients/{patient['id']}/clinical-profile",
+                              {"version": 1, "medical_history_note": "Should not persist"})
+    assert response.status_code == 404
+
+
+def test_assignment_revocation_and_clinical_profile_version(clinic):
+    patient = clinic.patient()
+    visit_id = clinic.assigned_visit(patient["id"])
+    path = f"/patients/{patient['id']}/clinical-profile"
+    body = {"version": 1, "allergy_note": "Synthetic allergy", "medical_history_note": "Synthetic history"}
+    assert clinic.request("doctor", "PUT", path, body).status_code == 200
+    assert clinic.request("doctor", "PUT", path, body).status_code == 409
+    with Session(clinic.engine) as db:
+        db.get(Visit, visit_id).provider_id = clinic.accounts["doctor2"]["staff_id"]
+        db.commit()
+    assert clinic.request("doctor", "GET", path).status_code == 404
+    assert clinic.request("doctor2", "GET", path).json()["medical_history_note"] == "Synthetic history"
+
+
+def test_guardian_link_update_and_conflict_rollback(clinic):
+    from app.modules.clinic.models import Guardian
+    from sqlalchemy import func
+    first, second = clinic.patient("Synthetic first"), clinic.patient("Synthetic second")
+    path = f"/patients/{first['id']}/guardians"
+    body = {"full_name": "Synthetic parent", "relationship_type": "parent", "is_primary": True, "verified": True}
+    created = clinic.request("receptionist", "POST", path, body).json()
+    guardian_id = created["guardian_id"]
+    linked = {"guardian_id": guardian_id, "relationship_type": "parent", "verified": False}
+    assert clinic.request("receptionist", "POST", f"/patients/{second['id']}/guardians", linked).status_code == 201
+    assert clinic.request("receptionist", "POST", f"/patients/{second['id']}/guardians", linked).status_code == 409
+    assert clinic.request("receptionist", "PUT", path + "/" + guardian_id, {**body, "full_name": "Changed shared"}).status_code == 409
+    updated = clinic.request("receptionist", "PUT", path + "/" + guardian_id, linked)
+    assert updated.status_code == 200 and updated.json()["verified_at"] is None
+    assert updated.json()["full_name"] == "Synthetic parent"
+
+
+def test_revoked_patient_permission_and_archive_open_visit(clinic):
+    from app.shared.models import Role
+    patient = clinic.patient()
+    clinic.assigned_visit(patient["id"])
+    body = {"full_name": "Synthetic child", "birth_date": "2020-01-01", "gender": "other", "version": 1, "archived": True}
+    assert clinic.request("receptionist", "PUT", f"/patients/{patient['id']}", body).status_code == 409
+    with Session(clinic.engine) as db:
+        role = db.scalar(select(Role).where(Role.code == "receptionist"))
+        role.permissions = [p for p in role.permissions if p.code != "clinic.patients.manage"]
+        db.commit()
+    assert clinic.request("receptionist", "PUT", f"/patients/{patient['id']}", body).status_code == 403

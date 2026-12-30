@@ -81,3 +81,17 @@ user_roles and role_permissions use composite PKs named uq_user_role and uq_role
 the names are historical, but these are PRIMARY KEY constraints, not separate UNIQUEs.
 The application-side UUID/boolean defaults and updated_at behavior remain as documented.
 Future nutrition version uniqueness and patient-access enforcement remain PLANNED.
+
+## Phase 3 Task 5 clinical lifecycle
+Schema uses revision 20261230_0003, verified on isolated PostgreSQL; no additional migration for this task.
+- medical_records: visit_id unique, provider_id current assigned clinician; created_by_id original author survives transfer; finalized_by_id/finalized_at identify the finalizer. status draft/finalized, optimistic version. symptoms/findings/diagnosis_note/care_note are clinician-authored.
+- prescriptions: record FK, draft/finalized status, notes, creator/finalization timestamp and independent version.
+- prescription_items: medicine_name, dosage, frequency, duration, instructions are required clinician-entered text, not generated recommendations.
+- medical_amendments: immutable record-scoped version, author, reason, created_at and allowlisted JSONB changes. Prescription/reminder corrections reference existing finalized/published artifacts of the same record. API validates these JSON references; they are not relational FKs.
+Finalization preserves original rows through existing PostgreSQL immutability triggers. Corrections append new rows rather than editing originals. Record locks serialize amendment numbering and prescription/finalization writes; stale requests return 409.
+
+## Phase 3 Task 6 data usage
+No schema revision added; uses 20261230_0003 entities.
+- follow_ups: unique visit_id and appointment_id, follow_up_date synchronized with appointment rescheduling, reason/instructions and created_by_id. Clinical instructions are absent from operational appointment responses.
+- medical_reminders: record/visit/patient scope validated; draft/published/canceled, optimistic version, author, due date, published_by_id/published_at. API prevents changes to published content; withdrawal preserves it. This is application enforcement; immutable publication snapshots are additionally protected by existing database triggers.
+- medical_publications: unique record/version, prior_version_id, published_by_id, created_at (publication timestamp), source_record_version, amendment_id and JSONB snapshot. Existing database triggers reject update/delete. Snapshot contains allowlisted fields and exact selected artifact IDs/versions; measurement UUID identifies an immutable measurement.

@@ -71,3 +71,19 @@ No automatic commit or deployment was performed.
 
 ## M. Phase 4 Readiness
 NOT READY: Phase 3 is not implemented or accepted. No Phase 4 work started.
+
+## Latest Task 2 acceptance checkpoint
+
+Task 2 COMPLETE within backend scope. Patient and guardian APIs, active-assignment clinical profile and dual-role isolation verified. Full backend suite: 83 passed, 0 failed, 0 skipped (28.80s), including 15 patient API tests; one existing TestClient deprecation warning. API contract, RBAC and traceability updated. Earlier readiness-only sections describe the previous checkpoint and are superseded by this entry. Migration 0003 tested only on isolated PostgreSQL; development upgrade, clinic frontend and end-to-end acceptance remain pending. No Task 3 work or automatic commit in this task.
+
+## Task 3 acceptance checkpoint
+Appointment APIs and availability implemented; shift edit/cancellation protects existing bookings. Full backend regression: 89 passed, 0 failed, 0 skipped (34.27s), including 6 scheduling tests and simultaneous booking. PostgreSQL isolated-test evidence only; no development migration or frontend/E2E completion claimed. No automatic commit, no Task 4 implementation.
+
+## Task 4 acceptance checkpoint
+PK03 reception and DD01 measurement backend implemented. Six PostgreSQL integration tests cover scheduled/walk-in attendance, identical concurrent reception, changed-payload conflict, care-team access, assignment/state validation, corrections and cross-visit/closed-visit denial. Entire backend: 95 passed, 0 failed, 0 skipped in 38.88s; one existing TestClient deprecation warning. No frontend or full clinical E2E claim. Record finalization belongs to Task 5; completion currently requires an existing finalized record. Development migration remains deferred.
+
+## Task 5 acceptance checkpoint
+Clinical examination drafts, clinician-authored prescription items, atomic finalization and structured immutable amendments: IMPLEMENTED and VERIFIED on isolated PostgreSQL. Seven Task 5 tests cover lifecycle/complete, stale versions, transfer provenance, finalizer rights, dual-role nurse isolation, cross-scope denials, required input, reminder corrections and concurrent writes. Initial target run: 3 failed before routes existed; after implementation: 3 passed. Expanded full backend run: 102 passed, 0 failed, 0 skipped in 47.91s, one existing Starlette TestClient deprecation warning. Existing database migration safety guards remain unchanged. No new migration or development upgrade, no frontend changes, no commit. Whole-phase review and browser acceptance remain Task 8. Task 6 follow-ups/reminders/publication is next; Phase 3 is PARTIAL, not accepted.
+
+## Task 6 acceptance checkpoint
+PK07 follow-up, PK08 reminders and PK09 internal publication backend: IMPLEMENTED and VERIFIED on isolated PostgreSQL. Eight new tests cover retry/content conflict, scheduling conflict, source patient validation, reschedule/cancel/upcoming listing, operational redaction, draft/published/canceled reminders, closed-visit rules, selected artifacts, structured corrections, version conflicts, concurrent publication and rollback after booking. Initial RED: 4 failed for missing endpoints; first GREEN: 4 passed. Expanded run exposed missing upcoming list (1 failed, 7 passed); added scoped list. Final full backend: 110 passed, 0 failed, 0 skipped in 56.54s; one existing TestClient deprecation warning. No schema change; existing isolated migration guards retained. API/rules/dictionary/RBAC/traceability updated. Frontend, development migration, whole-branch review and browser acceptance remain Tasks 7-8. No external notification, public/customer endpoint, automatic commit or Phase 4 work.

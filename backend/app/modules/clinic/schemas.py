@@ -49,3 +49,67 @@ class GuardianBody(ClinicBody):
         if self.guardian_id and any((self.full_name, self.phone, self.id_document_masked)):
             raise ValueError("Link an existing guardian without overwriting shared identity")
         return self
+
+from datetime import time
+
+class AppointmentBody(ClinicBody):
+    patient_id: UUID
+    provider_id: UUID
+    service_id: UUID
+    appointment_date: date
+    time_slot: time
+    end_time: time
+    reason: str = Field(min_length=1,max_length=1000)
+
+    @model_validator(mode="after")
+    def valid_slot(self):
+        if self.appointment_date<clinic_today():raise ValueError("Past appointment date")
+        if self.time_slot.tzinfo or self.end_time.tzinfo:raise ValueError("Use local clinic time")
+        if not time(8)<=self.time_slot<self.end_time<=time(17):raise ValueError("Invalid clinic hours")
+        if self.time_slot.second or self.end_time.second or self.time_slot.microsecond or self.end_time.microsecond:raise ValueError("Whole minutes required")
+        return self
+
+class AppointmentUpdate(AppointmentBody):
+    version: int = Field(ge=1)
+
+class AppointmentTransition(VersionBody):
+    status: Literal["confirmed","canceled"]
+
+from decimal import Decimal
+
+class ReceptionBody(ClinicBody):
+    patient_id: UUID
+    guardian_id: UUID
+    provider_id: UUID
+    nurse_id: UUID | None = None
+    service_ids: list[UUID] = Field(min_length=1,max_length=20)
+    appointment_id: UUID | None = None
+    idempotency_key: UUID
+    identity_verified: Literal[True]
+
+    @field_validator("service_ids")
+    @classmethod
+    def unique_services(cls,value):
+        if len(set(value))!=len(value):raise ValueError("Duplicate service")
+        return sorted(value,key=str)
+
+class AssignmentBody(VersionBody):
+    provider_id: UUID
+    nurse_id: UUID | None = None
+
+class VisitTransition(VersionBody):
+    status: Literal["waiting","in_progress","completed","canceled"]
+
+class MeasurementBody(ClinicBody):
+    height_cm: Decimal = Field(gt=0,le=999.99,max_digits=5,decimal_places=2,allow_inf_nan=False)
+    weight_kg: Decimal = Field(gt=0,le=999.99,max_digits=5,decimal_places=2,allow_inf_nan=False)
+    recorded_at: datetime
+    note: str = Field(default="",max_length=2000)
+    supersedes_id: UUID | None = None
+    correction_reason: str | None = Field(default=None,min_length=1,max_length=1000)
+
+    @model_validator(mode="after")
+    def valid_measurement(self):
+        if self.recorded_at.tzinfo is None or self.recorded_at>datetime.now(timezone.utc):raise ValueError("Invalid measurement timestamp")
+        if bool(self.supersedes_id)!=bool(self.correction_reason):raise ValueError("Correction requires reference and reason")
+        return self

@@ -86,3 +86,11 @@ def visit_scope(db, current, visit_id, write=False, clinical=False):
 
 def check_version(row, version):
     if row.version != version: raise HTTPException(409, "Record changed; reload before retrying")
+
+
+def assigned_doctor_for_patient(db, current, patient_id):
+    staff = staff_for(db, current)
+    if not staff or "doctor" not in current.roles:
+        return False
+    return db.scalar(select(Visit.id).where(Visit.patient_id == patient_id,
+                     Visit.provider_id == staff.id, Visit.status.in_(OPEN_VISITS)).limit(1)) is not None

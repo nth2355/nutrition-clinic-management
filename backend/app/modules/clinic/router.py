@@ -1,13 +1,13 @@
 from datetime import date
 from uuid import UUID
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy import select, func, or_
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.modules.auth.audit import audit
 from .models import Patient, PatientGuardian
 from .schemas import PatientCreate, PatientUpdate, GuardianBody, ClinicalProfileBody
-from .policy import clinic_permission, patient_query, patient_scope, check_version
+from .policy import clinic_permission, patient_query, patient_scope, check_version, assigned_doctor_for_patient
 from .patients import patient_data, page, create_patient, update_patient, guardian_data, save_guardian
 
 router = APIRouter(prefix="/clinic", tags=["clinic"])
@@ -57,15 +57,32 @@ def guardian_update(patient_id: UUID, guardian_id: UUID, body: GuardianBody,
 @router.get("/patients/{patient_id}/clinical-profile")
 def clinical_profile(patient_id: UUID, current=Depends(clinic_permission("clinic.profile.read")), db: Session = Depends(get_db)):
     patient = patient_scope(db, current, patient_id, clinical=True)
-    return patient_data(patient, clinical=True, nurse="clinic.profile.update" not in current.permissions)
+    return patient_data(patient, clinical=True, nurse=not assigned_doctor_for_patient(db, current, patient_id))
 
 @router.put("/patients/{patient_id}/clinical-profile")
 def clinical_profile_update(patient_id: UUID, body: ClinicalProfileBody,
                             current=Depends(clinic_permission("clinic.profile.update")), db: Session = Depends(get_db)):
     patient = patient_scope(db, current, patient_id, clinical=True, lock=True)
+    if not assigned_doctor_for_patient(db, current, patient_id):
+        raise HTTPException(404, "Patient not found")
     check_version(patient, body.version)
     patient.allergy_note, patient.medical_history_note = body.allergy_note, body.medical_history_note
     patient.version += 1
     audit(db, "clinic.profile.update", "patient", patient.id, current.user.id)
     db.commit()
     return patient_data(patient, clinical=True)
+
+from .appointment_router import router as appointment_router
+router.include_router(appointment_router)
+
+from .reception_router import router as reception_router
+router.include_router(reception_router)
+
+from .clinical_router import router as clinical_router
+router.include_router(clinical_router)
+
+from .publication_router import router as publication_router
+router.include_router(publication_router)
+
+from .frontend_router import router as frontend_router
+router.include_router(frontend_router)

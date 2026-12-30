@@ -35,45 +35,45 @@ Interfaces: ORM Patient/Guardian/Appointment/Visit/VitalMeasurement/MedicalRecor
 ### Task 2: Permission policy, patients and guardians
 Files: create backend/app/modules/clinic/{schemas,policy,patients,router}.py, backend/tests/test_clinic_patients.py; modify auth/policy.py, api/v1/router.py, main.py and frontend auth permission navigation tests when consumed.
 Interfaces: clinic_permission(code), patient_scope(db,current,patient_id,clinical=False), visit_scope(db,current,visit_id,write=False); create_patient(db,body,current)->Patient; patient_data(patient,clinical=False)->dict. Router prefix /clinic.
-- [ ] Add failing API tests for reception CRUD/search/pagination/duplicates/archive, guardian link/primary/verification, 401/403/customer, clinical fields excluded, doctor/nurse scoped history.
-- [ ] Run targeted tests: expected 404 missing routes.
-- [ ] Add explicit clinic permissions by role ceilings; validators, separate demographic/clinical serializers, transactions and audits. No global clinical admin grant.
-- [ ] Run whole suite: expected pass; revoked scope and legacy data denied or marked incomplete.
-- [ ] Update RBAC/API documentation and ledger.
+- [x] Add failing API tests for reception CRUD/search/pagination/duplicates/archive, guardian link/primary/verification, 401/403/customer, clinical fields excluded, doctor/nurse scoped history.
+- [x] Run targeted tests: expected 404 missing routes.
+- [x] Add explicit clinic permissions by role ceilings; validators, separate demographic/clinical serializers, transactions and audits. No global clinical admin grant.
+- [x] Run whole suite: expected pass; revoked scope and legacy data denied or marked incomplete.
+- [x] Update RBAC/API documentation and ledger.
 
 ### Task 3: Scheduling and follow-up shared service
 Files: create clinic/scheduling.py, tests/test_clinic_scheduling.py; modify clinic router/schemas and administration/router.py.
 Interfaces: book_appointment(db,body,current,source_record=None)->Appointment; reschedule_appointment(db,id,body,current)->Appointment; appointment_data(row)->dict; available_slots(db,provider_id,service_id,day,duration_minutes)->list.
-- [ ] Write failing tests for shifts/provider/service eligibility, 08:00–17:00, boundary-adjacent slots, invalid transitions, reschedule, concurrent overlap, canceled slots, shift edits that strand appointments.
-- [ ] Run target: expected failures before routes/services.
-- [ ] Implement staff-parent locking in UUID order, exclusion handling, active resource validation, appointment state machine; share safeguards with shift edit/cancel.
-- [ ] Run whole suite, including real concurrent booking: expected one success and one conflict.
-- [ ] Record contracts and ledger.
+- [x] Write failing tests for shifts/provider/service eligibility, 08:00–17:00, boundary-adjacent slots, invalid transitions, reschedule, concurrent overlap, canceled slots, shift edits that strand appointments.
+- [x] Run target: expected failures before routes/services.
+- [x] Implement staff-parent locking in UUID order, exclusion handling, active resource validation, appointment state machine; share safeguards with shift edit/cancel.
+- [x] Run whole suite, including real concurrent booking: expected one success and one conflict.
+- [x] Record contracts and ledger.
 
 ### Task 4: Reception, assignment and measurements
 Files: create clinic/reception.py, tests/test_clinic_reception.py; extend clinic schemas/router/policy.
 Interfaces: receive_patient(db,body,current)->Visit; assign_visit(db,id,body,current)->Visit; transition_visit(db,id,status,expected_version,current)->Visit; record_measurement(db,visit_id,body,current)->VitalMeasurement.
-- [ ] Test scheduled vs walk-in, identity/guardian checks, service list, identical retry vs conflicting retry, concurrent duplicate reception, queue order, assignment rules, nurse/doctor scope, BMI and append-only corrections.
-- [ ] Run targeted tests: expected missing API failures.
-- [ ] Implement patient/appointment locks, unique idempotency, matching payload, VisitService and active-service exclusion per patient, clinical scope rechecks. Do not duplicate Appointment for walk-ins.
-- [ ] Run whole suite: expected pass, no duplicate visit or lost correction.
-- [ ] Ledger and update states documentation.
+- [x] Test scheduled vs walk-in, identity/guardian checks, service list, identical retry vs conflicting retry, concurrent duplicate reception, queue order, assignment rules, nurse/doctor scope, BMI and append-only corrections.
+- [x] Run targeted tests: expected missing API failures.
+- [x] Implement patient/appointment locks, unique idempotency, matching payload, VisitService and active-service exclusion per patient, clinical scope rechecks. Do not duplicate Appointment for walk-ins.
+- [x] Run whole suite: expected pass, no duplicate visit or lost correction.
+- [x] Ledger and update states documentation.
 
 ### Task 5: Clinical lifecycle and prescriptions
 Files: create clinic/clinical.py, tests/test_clinic_records.py; extend schemas/router.
 Interfaces: save_record(db,visit_id,body,current)->MedicalRecord; finalize_record(db,record_id,version,current)->MedicalRecord; save_prescription(db,record_id,body,current)->Prescription; amend_record(db,record_id,body,current)->MedicalAmendment.
-- [ ] Test assigned doctor only, draft expected version, start/complete transitions, required clinician input, prescription items, finalized immutability, cross-visit access, transfer provenance/finalizer ownership, closed-visit author's residual rights.
-- [ ] Run target red; implement explicit state machine and row locks, immutable versions, atomic audit, structured corrections referencing existing prescription/reminder artifacts.
-- [ ] Run whole suite: expected pass, stale writes 409, nonauthor closed access denied.
-- [ ] Update dictionary/contracts and ledger.
+- [x] Test assigned doctor only, draft expected version, start/complete transitions, required clinician input, prescription items, finalized immutability, cross-visit access, transfer provenance/finalizer ownership, closed-visit author's residual rights.
+- [x] Run target red; implement explicit state machine and row locks, immutable versions, atomic audit, structured corrections referencing existing prescription/reminder artifacts.
+- [x] Run whole suite: expected pass, stale writes 409, nonauthor closed access denied.
+- [x] Update dictionary/contracts and ledger.
 
 ### Task 6: Follow-ups, reminders and publication
 Files: create clinic/publication.py, tests/test_clinic_publication.py; extend schemas/router/scheduling.
 Interfaces: create_follow_up(db,record_id,body,current)->Appointment using Task3; save_reminder(db,body,current)->MedicalReminder; publish_reminder(db,id,version,current); publish_record(db,record_id,body,current)->MedicalPublication.
-- [ ] Test source relation/idempotency, shared booking conflict, draft/published/canceled reminder states, publication finalized-only/author-only, immutable numbered snapshots, redaction of internal fields and structured corrections.
-- [ ] Run target red; implement sequential versions under record lock, allowlisted snapshot from exact amendment and selected finalized artifacts.
-- [ ] Run whole suite: expected pass, no public/customer route.
-- [ ] Update business rules and ledger.
+- [x] Test source relation/idempotency, shared booking conflict, draft/published/canceled reminder states, publication finalized-only/author-only, immutable numbered snapshots, redaction of internal fields and structured corrections.
+- [x] Run target red; implement sequential versions under record lock, allowlisted snapshot from exact amendment and selected finalized artifacts.
+- [x] Run whole suite: expected pass, no public/customer route.
+- [x] Update business rules and ledger.
 
 ### Task 7: Real clinic frontend
 Files: create frontend/src/features/clinic/{Clinic,Patients,Appointments,Reception,Examination,api,types}.tsx or .ts as applicable and frontend/tests/clinic-workflow.cjs; modify app/App.tsx and shared permission navigation.
