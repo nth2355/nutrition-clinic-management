@@ -10,10 +10,10 @@ care, billing and AI Agent remain out of scope.
 
 ## Verification
 
-- Backend: 50 passed, 0 failed
-- Frontend workflow: 9 passed, 0 failed
+- Backend: 57 passed, 0 failed, 0 skipped (2026-12-30)
+- Frontend tests: 12 passed, 0 failed, 0 skipped
 - Frontend typecheck: passed
-- Production build: passed to `.test-build/phase2-final`
+- Production build: passed to `.test-build/readiness-20261230`
 - Alembic head: `20261229_0002`
 - Alembic check: no new upgrade operations
 
@@ -33,6 +33,10 @@ care, billing and AI Agent remain out of scope.
 
 - Customer account lifecycle is PLANNED for Phase 6.
 - Audit log search UI is PLANNED for Phase 8.
-- Browser visual acceptance was not performed.
+- Real browser harness: 15 checks passed, including same-account and cross-account multi-tab regressions. Full visual/accessibility acceptance is not claimed.
 - The default `dist` directory may have a local Windows lock/EPERM issue; the
-  fresh `.test-build/phase2-final` artifact is the verified production build.
+  fresh `.test-build/readiness-20261230` artifact is the verified production build.
+
+## Readiness remediation, 2026-12-30
+
+Session revocation/password rotation, legacy permission ceilings and cross-account stale forms were fixed with failing-then-passing regression coverage. Same-account CSRF invalidation now retains unsaved forms and requires explicit retry. Independent follow-up review has no remaining critical/important finding in the reviewed fixes. Detailed evidence and limits: [Phase 3 readiness report](PHASE_03_CLINIC_MANAGEMENT.md).

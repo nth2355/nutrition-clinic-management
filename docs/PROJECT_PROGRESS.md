@@ -6,7 +6,7 @@
 | 1 | System Architecture & Database | Ho?n th?nh ? PostgreSQL th?c t? ?? nghi?m thu ng?y 2026-12-28 |
 | 1.1 | Database Setup, Verification & Acceptance | VERIFIED - PostgreSQL live, migration và test baseline đã được nghiệm thu |
 | 2 | Authentication & RBAC | IMPLEMENTED & VERIFIED - backend, RBAC, administration, frontend tích hợp, migration và test đã hoàn thành |
-| 3 | Clinic Management | Chưa triển khai |
+| 3 | Clinic Management | PLANNED — đã gỡ blocker Phase 2, đang duyệt thiết kế |
 | 4 | Nutrition Management & Consultation | Chưa triển khai |
 | 5 | Administration & Support | Chưa triển khai |
 | 6 | AI Agent | Chưa triển khai |
@@ -14,6 +14,8 @@
 | 8 | Customer Portal | Chưa triển khai |
 | 9 | Deployment & Acceptance | Chưa triển khai |
 
-Phase 2 đã được triển khai và kiểm tra: backend 50 test pass, frontend 9 workflow pass,
+Phase 2 đã được triển khai và kiểm tra: backend 57 test pass, frontend 12 test pass,
 typecheck pass và production build pass tại thư mục output thay thế.
 Customer account lifecycle, audit UI đầy đủ và các Phase 3–9 khác vẫn chưa nằm trong phạm vi hoàn thành của Phase 2.
+
+Cập nhật 2026-12-30: 15 kiểm tra trình duyệt thực tế đạt; typecheck/build đạt tại .test-build/readiness-20261230. Phase 3 chưa có code nghiệp vụ hoặc migration mới. Xem docs/phases/PHASE_03_CLINIC_MANAGEMENT.md để phân biệt readiness và nghiệm thu clinic.

@@ -160,7 +160,19 @@ def main():
             dialog = page.get_by_role("dialog")
             dialog.locator('input[name="display_name"]').fill(staff_name)
             dialog.locator('input[name="job_title"]').fill("Synthetic clinician")
+            stage = "same-account CSRF rotation preserves unsaved form"
+            other_tab = context.new_page()
+            other_tab.goto(UI)
+            rotated = context.request.get(API + "/api/v1/auth/csrf", headers={"Origin": UI})
+            assert rotated.status == 200
+            dialog.get_by_role("button", name="Xác nhận", exact=True).evaluate("(button) => button.click()")
+            dialog.get_by_role("alert").wait_for()
+            assert dialog.locator('input[name="display_name"]').input_value() == staff_name
+            with SessionLocal() as db:
+                assert db.scalar(select(Staff).where(Staff.display_name == staff_name)) is None
+            other_tab.close()
             dialog.get_by_role("button", name="Xác nhận", exact=True).click()
+            done("same-account CSRF rotation preserves form and requires explicit retry")
             dialog.wait_for(state="hidden")
             page.get_by_text(staff_name, exact=True).wait_for()
             done("staff form persists real data")

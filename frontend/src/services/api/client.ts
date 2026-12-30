@@ -49,14 +49,15 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       { ...init, method, headers, credentials: 'include' });
   } catch { throw new ApiError(0, 'Không kết nối được máy chủ. Vui lòng thử lại.'); }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
-  if (started !== generation) throw new ApiError(409, 'Session changed; stale response discarded');
+  if (started !== generation) throw new ApiError(409, 'Phiên đăng nhập đã thay đổi. Vui lòng tải lại dữ liệu.');
   if (!response.ok) {
-    const message = data?.error?.message || 'Yêu cầu không thành công.';
+    let message = data?.error?.message || 'Yêu cầu không thành công.';
     if (write && response.status === 403 && message === 'CSRF verification failed') {
       clearCsrf(); window.dispatchEvent(new Event('auth:session-changed'));
+      message = 'Phiên bảo vệ biểu mẫu đã thay đổi. Dữ liệu chưa được lưu; vui lòng kiểm tra và gửi lại.';
     }
     if (response.status === 401) { clearCsrf(); window.dispatchEvent(new Event('auth:unauthorized')); }
-    if (response.status === 403 && message !== 'CSRF verification failed')
+    if (response.status === 403 && data?.error?.message !== 'CSRF verification failed')
       window.dispatchEvent(new Event('auth:permissions-changed'));
     throw new ApiError(response.status, message, data?.error?.fields || []);
   }

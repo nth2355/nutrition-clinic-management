@@ -26,3 +26,7 @@ Phase 2 sử dụng server-side session lưu trong PostgreSQL và một random s
 - Write request gửi `X-CSRF-Token`.
 - Origin hoặc Referer phải thuộc danh sách origin được cấu hình.
 - Production bắt buộc HTTPS và từ chối origin HTTP.
+
+## Multi-tab session isolation (verified 2026-12-30)
+
+Identity and CSRF responses include a public session_context UUID, never the cookie secret. The client binds CSRF/pending responses to it and does not replay failed writes. A changed context remounts account-scoped UI. Same-context CSRF rotation retains form input and requests manual retry after identity verification; interaction is blocked during verification. Password rotation refreshes and locks its original session after acquiring the user lock, rechecking revocation, expiry and active identity.

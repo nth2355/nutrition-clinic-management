@@ -41,3 +41,7 @@ Tất cả endpoint administration phải được kiểm tra permission phía s
 | GET | `/api/v1/customer/content` | customer.content.read | Published content |
 
 These endpoints are contracts only. They are not exposed by the Phase 1 implementation.
+
+### Authentication session context (2026-12-30)
+
+Successful login and me responses include session_context (public UUID). GET auth/csrf returns csrf_token and the same session_context. The UUID is a UI isolation identifier, not an authentication credential. CSRF errors do not authorize automatic write replay; a different context discards old scoped UI, while a matching context allows explicit user retry.

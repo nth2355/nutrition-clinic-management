@@ -11,6 +11,7 @@ const Context = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [checking, setChecking] = useState(true);
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState('');
   const refreshSequence = useRef(0);
   const refresh = useCallback(async () => {
@@ -25,14 +26,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       bindSession(null); setUser(null);
       setError(e instanceof ApiError && e.status === 401 ? '' : (e as Error).message);
     } finally {
-      if (sequence === refreshSequence.current) setChecking(false);
+      if (sequence === refreshSequence.current) { setChecking(false); setVerifying(false); }
     }
   }, []);
   useEffect(() => {
     void refresh();
-    const expired = () => { ++refreshSequence.current; bindSession(null); setUser(null); setChecking(false); };
+    const expired = () => { ++refreshSequence.current; bindSession(null); setUser(null); setChecking(false); setVerifying(false); };
     const changed = () => { void refresh(); };
-    const sessionChanged = () => { setChecking(true); void refresh(); };
+    const sessionChanged = () => { setVerifying(true); void refresh(); };
     window.addEventListener('auth:unauthorized', expired);
     window.addEventListener('auth:permissions-changed', changed);
     window.addEventListener('auth:session-changed', sessionChanged);
@@ -59,7 +60,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await apiRequest('/auth/change-password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) });
     clearCsrf(); await refresh();
   };
-  return <Context.Provider value={{ user, checking, error, refresh, login, logout, changePassword }}><Fragment key={user?.session_context || 'anonymous'}>{children}</Fragment></Context.Provider>;
+  return <Context.Provider value={{ user, checking, error, refresh, login, logout, changePassword }}><Fragment key={user?.session_context || 'anonymous'}>
+    <div inert={verifying} aria-busy={verifying}>{children}</div>
+    {verifying && <div role="status" className="fixed inset-0 z-[100] grid place-items-center bg-white/80">Đang kiểm tra phiên đăng nhập…</div>}
+  </Fragment></Context.Provider>;
 }
 export function useAuth() {
   const state = useContext(Context);
