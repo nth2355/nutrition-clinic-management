@@ -26,8 +26,8 @@ export function StaffWorkspace({ view, role, allowed, onGo, children }: StaffWor
     <>
       {children}
       <footer className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-muted">
-        <Badge tone={['Nhân sự', 'Cài đặt'].includes(view) ? 'green' : 'amber'} dot={false}>{['Nhân sự', 'Cài đặt'].includes(view) ? 'DỮ LIỆU MÁY CHỦ' : 'CHẾ ĐỘ DEMO'}</Badge>
-        <span>{['Nhân sự', 'Cài đặt'].includes(view) ? 'Thay đổi được lưu tại phòng khám.' : 'Phân hệ chưa triển khai backend; chỉ dùng dữ liệu giả lập.'}</span>
+        <Badge tone={['Nhân sự', 'Cài đặt', 'Bệnh nhân', 'Lịch khám', 'Tiếp nhận', 'Khám bệnh'].includes(view) ? 'green' : 'amber'} dot={false}>{['Nhân sự', 'Cài đặt', 'Bệnh nhân', 'Lịch khám', 'Tiếp nhận', 'Khám bệnh'].includes(view) ? 'DỮ LIỆU MÁY CHỦ' : 'CHẾ ĐỘ DEMO'}</Badge>
+        <span>{['Nhân sự', 'Cài đặt', 'Bệnh nhân', 'Lịch khám', 'Tiếp nhận', 'Khám bệnh'].includes(view) ? 'Thay đổi được lưu tại phòng khám.' : 'Phân hệ chưa triển khai backend; chỉ dùng dữ liệu giả lập.'}</span>
       </footer>
     </>
   );
