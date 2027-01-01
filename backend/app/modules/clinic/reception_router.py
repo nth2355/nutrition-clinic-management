@@ -51,3 +51,9 @@ def history(identifier:UUID,limit:int=Query(25,ge=1,le=100),offset:int=Query(0,g
             current=Depends(clinic_permission("clinic.measurements.read")),db:Session=Depends(get_db)):
     patient_scope(db,current,identifier,clinical=True)
     return page(db,select(VitalMeasurement).where(VitalMeasurement.patient_id==identifier).order_by(VitalMeasurement.recorded_at.desc(),VitalMeasurement.id),measurement_data,limit,offset)
+
+from .schemas import LegacyVisitReconcile
+from .reception import reconcile_visit
+@router.post("/visits/{identifier}/reconcile")
+def reconcile(identifier:UUID,body:LegacyVisitReconcile,current=Depends(clinic_permission("clinic.reception.manage")),db:Session=Depends(get_db)):
+    return visit_data(reconcile_visit(db,identifier,body,current))

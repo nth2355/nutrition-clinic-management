@@ -328,9 +328,10 @@ export function ExaminationRecord({
     rid ? "/records/" + rid + "/reminders?limit=100" : null,
     revision,
   );
-  const publications = useData<{ items: Publication[] }>(
+  const [publicationPage,setPublicationPage]=useState(0);
+  const publications = useData<{ items: Publication[]; latest_version: number; total:number }>(
     rid && allowed("clinic.publications.read")
-      ? "/records/" + rid + "/publications?limit=100"
+      ? "/records/" + rid + "/publications?limit=25&offset="+publicationPage*25
       : null,
     revision,
   );
@@ -531,11 +532,11 @@ export function ExaminationRecord({
                 <p>{r.due_date}</p>
                 {writable &&
                   r.status === "draft" &&
-                  r.created_by_id === auth.user?.id &&
+                  
                   allowed("clinic.reminders.write") && (
                     <Button onClick={() => reminderEdit(r)}>Sửa lời nhắc</Button>
                   )}
-                {r.created_by_id === auth.user?.id &&
+                {
                   allowed("clinic.reminders.publish") &&
                   (owner || writable) &&
                   r.status !== "canceled" && (
@@ -723,6 +724,7 @@ export function ExaminationRecord({
               <>
                 <h3 className="font-bold">Lịch sử công bố nội bộ</h3>
                 <State {...publications} retry={saved} />
+{publications.data&&<Pager size={25} page={publicationPage} onChange={setPublicationPage} count={publications.data.total}/>}
                 {publications.data?.items.map((p) => (
                   <details key={p.id}>
                     <summary className="min-h-11 cursor-pointer">
@@ -754,7 +756,7 @@ export function ExaminationRecord({
                         write(
                           "POST",
                           "/records/" + rid + "/publications",
-                          publicationBody(f, record.data!, publications.data!.items),
+                          publicationBody(f, record.data!, publications.data!.items, publications.data!.latest_version),
                         ),
                     })
                   }

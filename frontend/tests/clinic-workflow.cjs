@@ -101,3 +101,12 @@ test("publication preview applies cumulative corrections and excludes internal c
   assert.equal(preview.symptoms, undefined);
   assert.equal(preview.prescriptions[0].notes, undefined);
 });
+
+test('shared guardian relationship update omits unchanged identity',()=>{
+ const {guardianBody,publicationBody}=require(path.join(process.env.NC_TEST_BUILD,'features/clinic/contracts.js'));
+ const f=new FormData();f.set('full_name','Existing');f.set('phone','123456');f.set('relationship_type','parent');f.set('verified','on');
+ assert.deepEqual(guardianBody(f,{guardian_id:'g1',full_name:'Existing',phone:'123456',id_document_masked:null}),{guardian_id:'g1',relationship_type:'parent',verified:true,is_primary:false});
+ f.set('existing_guardian_id','g2');
+ assert.equal(guardianBody(f).guardian_id,'g2');
+ assert.equal(publicationBody(f,{version:2,amendments:[]},[{version:1}],101).expected_version,101);
+});

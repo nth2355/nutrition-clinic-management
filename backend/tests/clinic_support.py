@@ -22,6 +22,7 @@ from scripts.seed_dev import seed
 ORIGIN = "http://127.0.0.1:8443"
 
 class Clinic:
+    names={"walkin":"Synthetic Browser Child","scheduled":"Synthetic Scheduled Child","validation":"Synthetic validation","guardian":"Synthetic Guardian"}
     def __init__(self, engine, stack):
         self.engine, self.stack = engine, stack
         self.accounts, self.clients = {}, {}

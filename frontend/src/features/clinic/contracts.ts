@@ -33,9 +33,10 @@ export function publicationBody(
   f: FormData,
   record: { version: number; amendments: { id: string }[] },
   history: { version: number }[],
+  latestVersion?: number,
 ) {
   return {
-    expected_version: Math.max(0, ...history.map((x) => x.version)),
+    expected_version: latestVersion ?? Math.max(0, ...history.map((x) => x.version)),
     record_version: record.version,
     amendment_id: record.amendments.at(-1)?.id || null,
     reason: String(f.get("reason") || "") || null,
@@ -111,3 +112,14 @@ export const statusLabel = (status: string) =>
     finalized: "Đã chốt",
     published: "Đã công bố",
   })[status] || status;
+
+export function guardianBody(f:FormData,g?:{guardian_id:string;full_name:string;phone:string|null;id_document_masked:string|null}){
+ const read=(k:string)=>String(f.get(k)||'');
+ const relationship={relationship_type:read('relationship_type'),verified:f.has('verified'),is_primary:f.has('is_primary')};
+ if(read('existing_guardian_id'))return {...relationship,guardian_id:read('existing_guardian_id')};
+ if(g&&read('full_name')===g.full_name&&read('phone')===(g.phone||''))return {...relationship,guardian_id:g.guardian_id};
+ return {...relationship,full_name:read('full_name'),phone:read('phone')||null,id_document_masked:g?.id_document_masked||null};
+}
+export function measurementDate(m:{recorded_at:string|null;measured_at?:string}){
+ return m.recorded_at?new Date(m.recorded_at).toLocaleString('vi-VN'):(m.measured_at||'Chưa rõ ngày')+' · Số đo cũ, chưa rõ giờ';
+}

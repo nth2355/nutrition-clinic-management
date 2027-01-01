@@ -42,14 +42,16 @@ export type Visit = {
   nurse_id: string | null;
   status: string;
   version: number;
-  arrival_time: string;
+  arrival_time: string | null;
+  legacy_incomplete:boolean;
 };
 export type Measurement = {
   id: string;
   height_cm: string;
   weight_kg: string;
   bmi: string;
-  recorded_at: string;
+  recorded_at: string | null;
+  measured_at?:string;
   note: string;
   supersedes_id: string | null;
 };

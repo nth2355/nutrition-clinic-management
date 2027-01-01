@@ -38,3 +38,10 @@ def records(patient_id:UUID|None=None,limit:int=Query(25,ge=1,le=100),offset:int
         return {"id":row.id,"visit_id":row.visit_id,"patient_id":visit.patient_id,"patient_name":db.get(Patient,visit.patient_id).full_name,
                 "status":row.status,"version":row.version,"finalized_at":row.finalized_at}
     return page(db,query.order_by(MedicalRecord.created_at.desc(),MedicalRecord.id),data,limit,offset)
+
+@router.get("/guardians")
+def guardian_search(q:str=Query(min_length=2,max_length=100),limit:int=Query(25,ge=1,le=100),offset:int=Query(0,ge=0),
+                    current=Depends(clinic_permission("clinic.patients.manage")),db:Session=Depends(get_db)):
+    from .models import Guardian
+    query=select(Guardian).where(or_(Guardian.full_name.ilike("%"+q+"%"),Guardian.phone.ilike("%"+q+"%"))).order_by(Guardian.full_name,Guardian.id)
+    return page(db,query,lambda g:{"id":g.id,"full_name":g.full_name,"phone":g.phone,"id_document_masked":g.id_document_masked},limit,offset)

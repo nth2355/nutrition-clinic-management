@@ -1,3 +1,5 @@
+import {BookingFields,bookingBody} from './Appointments';
+import {measurementDate} from './contracts';
 import { statusLabel } from "./contracts";
 import { useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -7,8 +9,8 @@ import { useData, State, Select, Input, Editor, write, value, localDay, type Edi
 import { PatientPicker } from "./Patients";
 import { PatientName } from "./Appointments";
 import type { Appointment, Guardian, Options, Page, Visit, Measurement } from "./types";
-export function ReceptionFields({ appointment }: { appointment?: Appointment }) {
-  const [patient, setPatient] = useState(appointment?.patient_id || ""),
+export function ReceptionFields({ appointment,patientId }: { appointment?: Appointment;patientId?:string }) {
+  const [patient, setPatient] = useState(appointment?.patient_id || patientId || ""),
     [revision, reload] = useState(0);
   const options = useData<Options>("/options", revision),
     guardians = useData<{ items: Guardian[] }>(
@@ -27,7 +29,7 @@ export function ReceptionFields({ appointment }: { appointment?: Appointment }) 
         </>
       ) : (
         <>
-          <PatientPicker onChange={setPatient} />
+          {patientId?<><input type="hidden" name="patient_id" value={patientId}/><PatientName id={patientId}/></>:<PatientPicker onChange={setPatient} />}
           <Select
             label="Bác sĩ phụ trách"
             name="provider_id"
@@ -128,7 +130,7 @@ export function Measurements({ visit }: { visit: Visit }) {
         <Table
           head={["Thời điểm", "cm / kg", "BMI", ""]}
           rows={data.data.items.map((m) => [
-            new Date(m.recorded_at).toLocaleString("vi-VN"),
+            measurementDate(m),
             m.height_cm + " / " + m.weight_kg,
             m.bmi,
             can(auth.user, "clinic.measurements.create") &&
@@ -158,7 +160,7 @@ export default function Reception() {
     [edit, setEdit] = useState<Edit | null>(null),
     [measuring, setMeasuring] = useState<Visit | null>(null);
   const data = useData<Page<Visit>>(
-      "/visits?" + new URLSearchParams({ day, status, limit: "25", offset: String(page * 25) }),
+      "/visits?" + new URLSearchParams({ ...(day?{day}:{}), status, limit: "25", offset: String(page * 25) }),
       revision,
     ),
     options = useData<Options>("/options");
@@ -219,7 +221,7 @@ export default function Reception() {
               ))}
             </select>
           </label>
-          <Button onClick={saved}>Tải lại</Button>
+          <Button onClick={saved}>Tải lại</Button><Button onClick={()=>{setDay("");setPage(0)}}>Xem cả lượt cũ chưa rõ ngày</Button>
         </div>
         <State {...data} retry={saved} />
         {data.data && (
@@ -228,10 +230,12 @@ export default function Reception() {
               head={["Bệnh nhân", "Giờ đến", "Bác sĩ", "Trạng thái", ""]}
               rows={data.data.items.map((v) => [
                 <PatientName id={v.patient_id} />,
-                new Date(v.arrival_time).toLocaleTimeString("vi-VN"),
+                v.arrival_time?new Date(v.arrival_time).toLocaleTimeString("vi-VN"):"Chưa rõ giờ (legacy)",
                 options.data?.staff.find((s) => s.id === v.provider_id)?.name,
                 statusLabel(v.status),
                 <div className="flex flex-wrap gap-2">
+ {v.legacy_incomplete&&allowed('clinic.reception.manage')&&['registered','waiting'].includes(v.status)&&<Button onClick={()=>setEdit({title:'Đối chiếu lượt khám cũ',content:<><p>Chỉ nhập thông tin đã kiểm chứng. Không suy đoán lịch sử lâm sàng; lượt cũ có hồ sơ khám cần giữ nguyên, hủy lượt chờ và tạo lượt chăm sóc mới.</p><ReceptionFields patientId={v.patient_id}/><Input label="Thời điểm đến đã xác minh" name="arrival_time" type="datetime-local"/></>,submit:f=>write('POST','/visits/'+v.id+'/reconcile',{version:v.version,provider_id:value(f,'provider_id'),nurse_id:value(f,'nurse_id')||null,guardian_id:value(f,'guardian_id'),service_ids:f.getAll('service_ids').map(String),identity_verified:f.has('identity_verified'),arrival_time:new Date(value(f,'arrival_time')).toISOString()})})}>Đối chiếu dữ liệu cũ</Button>}
+ {allowed('clinic.appointments.manage')&&['in_progress','completed'].includes(v.status)&&<Button onClick={()=>setEdit({title:'Hẹn tái khám tại quầy',content:<><BookingFields patientId={v.patient_id}/><p>Chỉ lập lịch từ lượt khám đã chốt. Hướng dẫn lâm sàng do bác sĩ quản lý.</p></>,submit:f=>write('POST','/visits/'+v.id+'/follow-up',bookingBody(f))})}>Hẹn tái khám</Button>}
                   {allowed("clinic.measurements.read") && (
                     <Button onClick={() => setMeasuring(v)}>Số đo</Button>
                   )}
