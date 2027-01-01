@@ -62,3 +62,8 @@ PK04 examination, PK05 draft/finalized records and traceable amendments, PK06 cl
 | PK09 publication backend | IMPLEMENTED & VERIFIED | Finalizer-only, finalized sources, selected artifacts, explicit amendment selection, immutable redacted snapshots and concurrent version conflict |
 | PK07-PK09 frontend/E2E | PLANNED | Tasks 7-8 remain; no customer portal or notification delivery |
 Evidence: test_clinic_publication.py (8 tests); full backend 110 passed, 0 failed/skipped. This checkpoint supersedes earlier PLANNED entries for these backend requirements.
+
+## Phase 3 Task 7 checkpoint — 2027-01-01
+PK01-PK09 and DD01 clinic screens are IMPLEMENTED with real API integration. Patient/guardian, appointment/calendar, reception, measurement, examination/record/prescription, follow-up/reminder and publication forms reuse the existing design system and permission navigation.
+Verification: 16 frontend tests; 3 live browser/API/PostgreSQL scenarios included in 115 passing backend-suite tests. Walk-in examination-to-publication, scheduled booking/rescheduling/reception/measurement, denied access and failed-form/network recovery were executed. Typecheck and production build passed.
+Overall requirement acceptance remains PARTIAL until Task 8 development migration, complete scheduled workflow and final whole-phase review. Earlier PLANNED frontend checkpoints are historical and superseded here.

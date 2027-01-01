@@ -78,11 +78,11 @@ Interfaces: create_follow_up(db,record_id,body,current)->Appointment using Task3
 ### Task 7: Real clinic frontend
 Files: create frontend/src/features/clinic/{Clinic,Patients,Appointments,Reception,Examination,api,types}.tsx or .ts as applicable and frontend/tests/clinic-workflow.cjs; modify app/App.tsx and shared permission navigation.
 Interfaces: Clinic({area:'patients'|'appointments'|'reception'|'examination'}), typed API wrappers with existing apiRequest; scoped data local to feature.
-- [ ] Add failing frontend behavior tests for navigation/actions and transition forms; browser acceptance starts with missing real clinic routes.
-- [ ] Integrate patient/guardian forms, duplicates, archive, calendar/availability/reschedule, reception queue, measurement forms, doctor records/prescriptions/corrections, follow-ups/reminders/publication.
-- [ ] Preserve Figma components, empty/loading/error states, accessible error summaries/dialogs, responsive layouts and same-session form retention.
-- [ ] npm.cmd test, npm.cmd run typecheck and fresh project-local build: expected pass. Future demo features remain labeled, never clinic fallback.
-- [ ] Ledger and UI review.
+- [x] Add failing frontend behavior tests for navigation/actions and transition forms; browser acceptance starts with missing real clinic routes.
+- [x] Integrate patient/guardian forms, duplicates, archive, calendar/availability/reschedule, reception queue, measurement forms, doctor records/prescriptions/corrections, follow-ups/reminders/publication.
+- [x] Preserve Figma components, empty/loading/error states, accessible error summaries/dialogs, responsive layouts and same-session form retention.
+- [x] npm.cmd test, npm.cmd run typecheck and fresh project-local build: expected pass. Future demo features remain labeled, never clinic fallback.
+- [x] Ledger and UI review.
 
 ### Task 8: Live migration, full acceptance and documentation
 Files: create backend/scripts/verify_phase3_browser.py; update docs/{architecture,database,api,security,requirements,phases} existing files, README, PROJECT_PROGRESS.md.

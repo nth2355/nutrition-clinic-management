@@ -62,8 +62,13 @@ Các feature không import implementation của feature khác. Shared không imp
 - Customer routes dùng hash `#/customer/...`.
 - Staff routes dùng hash `#/staff/...` để hỗ trợ refresh.
 - `staffViewFromHash` ánh xạ route đã biết; route không tồn tại hiển thị trang 404.
-- Protected Routes và role guards thực tế chưa được triển khai; logic role hiện tại là guard demo client-side, không phải cơ chế bảo mật.
+- AuthProvider/AuthGate dùng backend session thực tế; navigation theo permission phía server. Endpoint vẫn kiểm tra authorization và phạm vi bệnh nhân độc lập với frontend.
 
 ## Mock và API readiness
 
 Mọi dữ liệu application demo được khởi tạo tại `mocks/app-data.ts` thay vì dữ liệu dài nằm trực tiếp trong JSX. `services/api/client.ts` đọc `VITE_API_BASE_URL`; nếu chưa cấu hình, API request thất bại có thông báo rõ ràng thay vì gọi backend giả.
+
+## Phase 3 Task 7 clinic integration
+The clinic workspace is now separated into features/clinic: Patients, Appointments, Reception, Records, shared request/form helpers, contracts/types and readable clinical content. App.tsx routes the four clinic areas to this module. Legacy demonstrations remain isolated to unimplemented areas and are marked as demo.
+The existing Figma-derived sidebar/header, Button, Modal, FormField, Table, Pager, Calendar and design tokens are reused. Clinic navigation uses server-issued permissions; backend patient scope is authoritative. Async selectors retain prefilled values, stale fetch results are discarded, failed forms retain inputs, and validation errors have a focused summary and field accessibility attributes. Existing session-generation checks prevent stale requests crossing login sessions.
+Calendar currently uses the existing day view with date selection, real appointment rows and server-provided available slots. Lists use server pagination. No frontend state or localStorage acts as a patient database.

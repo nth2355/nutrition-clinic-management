@@ -3,9 +3,12 @@
 Ứng dụng web quản lý phòng khám nhi và tư vấn dinh dưỡng cho trẻ em, tích hợp giao diện AI Agent phục vụ nhân viên nội bộ và Cổng thông tin khách hàng dành cho phụ huynh hoặc người giám hộ.
 
 Đây là ứng dụng ReactJS + TypeScript + Vite + Tailwind CSS v4 với backend FastAPI,
-PostgreSQL, session authentication và RBAC. Phase 2 đã triển khai authentication,
-QT01–QT05 và frontend administration dùng dữ liệu backend. Các phân hệ clinic,
-nutrition, billing, AI Agent và Customer Portal ngoài phạm vi Phase 2 vẫn ở trạng thái demo hoặc PLANNED.
+PostgreSQL, server-side session và RBAC. Phase 2 đã nghiệm thu authentication và QT01–QT05.
+Phase 3 đã hoàn thành Tasks 1–7: backend và giao diện clinic kết nối API thực tế,
+được kiểm thử trên PostgreSQL riêng biệt. Task 8 (migration phát triển, nghiệm thu toàn
+phase và review tổng thể) còn chờ; chưa xác nhận Phase 3 hoàn thành.
+Dinh dưỡng ngoài DD01, thanh toán, AI Agent và Customer Portal vẫn là demo hoặc PLANNED.
+Các phần mô tả quy trình tổng thể bên dưới không đồng nghĩa tất cả chức năng đã phát hành.
 
 ## Mục tiêu của hệ thống
 
@@ -301,7 +304,7 @@ Các tình huống có thể thử:
 - Chuyên gia lưu nháp, gửi duyệt, phê duyệt và công bố lộ trình dinh dưỡng.
 - Khách hàng đăng nhập lần đầu, đổi mật khẩu tạm và xem ba nhóm thông tin đã công bố.
 
-Dữ liệu và mật khẩu là dữ liệu minh họa. Tải lại trang sẽ khởi tạo lại phiên demo.
+Chỉ các phân hệ demo khởi tạo lại dữ liệu minh họa khi tải trang. Authentication, administration và clinic dùng API thực tế; không thay thế lỗi API bằng dữ liệu demo.
 
 ## Trạng thái triển khai
 
@@ -312,7 +315,7 @@ Biểu tượng trạng thái:
 - `Mock/Demo`: đang mô phỏng bằng dữ liệu trong phiên.
 - `Not Implemented`: chưa triển khai.
 
-Frontend hiện chủ yếu ở mức `Partial` hoặc `Mock/Demo`. Các luồng chưa có hạ tầng backend, persistence, bảo mật máy chủ, API thực tế, LLM/RAG, thanh toán trực tuyến và mã QR quét thật.
+Authentication, administration và clinic đã kết nối backend với dữ liệu lưu tại PostgreSQL. Các khu vực chưa triển khai tiếp tục được đánh dấu demo. Nghiệm thu toàn Phase 3 còn chờ Task 8.
 
 ## Tài liệu dự án
 
@@ -336,3 +339,33 @@ Ngoài phạm vi Phase 1/frontend hiện tại:
 - Tích hợp LLM, RAG, Tool Calling và AI Guardrails thực tế.
 - Sao lưu, khôi phục, giám sát và đa chi nhánh.
 - Ứng dụng di động độc lập và khám/chẩn đoán bằng AI tự động.
+
+
+## Kiểm thử clinic — Task 7
+
+Trong backend, dùng môi trường Python đã cài test/browser extras và Chrome cục bộ.
+TEST_DATABASE_URL phải trỏ đến database kiểm thử riêng và thỏa safety guards hiện có;
+không dùng database phát triển cho lệnh pytest.
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider --tb=short
+# Chỉ kiểm thử giao diện qua API và PostgreSQL thật:
+.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider --tb=short tests/test_clinic_browser.py
+```
+
+Trong frontend:
+
+```powershell
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build -- --outDir .test-build/task7-20270101
+```
+
+Browser tests tự mở cổng loopback tạm và dừng tiến trình do test tạo; không yêu cầu
+backend/frontend phát triển đang chạy. Chúng dùng dữ liệu tổng hợp, không lưu mật khẩu
+hoặc browser storage vào artifact. Bộ kiểm thử cuối: 115 passed trong backend (gồm 3
+browser tests), 16 frontend tests passed. Typecheck/build đạt.
+Xem [báo cáo Phase 3](docs/phases/PHASE_03_CLINIC_MANAGEMENT.md) để biết phạm vi đã kiểm chứng.
+Cần cấu hình VITE_API_BASE_URL phù hợp khi build để sử dụng thực tế; artifact kiểm thử
+không phải một lần triển khai production.

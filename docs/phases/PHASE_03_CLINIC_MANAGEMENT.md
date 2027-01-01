@@ -87,3 +87,30 @@ Clinical examination drafts, clinician-authored prescription items, atomic final
 
 ## Task 6 acceptance checkpoint
 PK07 follow-up, PK08 reminders and PK09 internal publication backend: IMPLEMENTED and VERIFIED on isolated PostgreSQL. Eight new tests cover retry/content conflict, scheduling conflict, source patient validation, reschedule/cancel/upcoming listing, operational redaction, draft/published/canceled reminders, closed-visit rules, selected artifacts, structured corrections, version conflicts, concurrent publication and rollback after booking. Initial RED: 4 failed for missing endpoints; first GREEN: 4 passed. Expanded run exposed missing upcoming list (1 failed, 7 passed); added scoped list. Final full backend: 110 passed, 0 failed, 0 skipped in 56.54s; one existing TestClient deprecation warning. No schema change; existing isolated migration guards retained. API/rules/dictionary/RBAC/traceability updated. Frontend, development migration, whole-branch review and browser acceptance remain Tasks 7-8. No external notification, public/customer endpoint, automatic commit or Phase 4 work.
+
+## Task 7 acceptance checkpoint — 2027-01-01
+**IMPLEMENTED & VERIFIED within Task 7 scope.** Clinic frontend uses real cookie/CSRF APIs for patients/guardians, clinical profiles, appointments/availability, reception/assignment, measurements/corrections, records/prescriptions, follow-ups, reminders, amendments and publication. Four clinic navigation entries use server-issued permissions. Existing Figma-derived layout/components/styles are reused; no mock fallback.
+
+Superpowers executing-plans/TDD/systematic-debugging/verification workflows and installed UI/UX Pro Max guidance were applied. Reproduced and fixed missing accessible select names, lost prefilled async selection during rescheduling, missing field-level validation attributes, stale demo labeling and incorrect publication preview of amended artifacts. A remaining browser-test race clicked sidebar reception during a list reload; fixed by locating the action within the patient appointment row. Published/amended clinical data is rendered with readable labels rather than raw JSON.
+
+### Executed verification
+| Check | Result |
+|---|---|
+| Entire backend pytest suite | **115 passed, 0 failed, 0 skipped**, 76.40s |
+| Included browser/API/PostgreSQL tests | **3 passed** (included in 115, not additional) |
+| Frontend Node regression/contract tests | **16 passed, 0 failed, 0 skipped** |
+| TypeScript typecheck | PASS |
+| Production build | PASS: frontend/.test-build/task7-20270101 |
+| Visual review | Desktop 1366x900 and mobile 390x844; shared design preserved, no document-level horizontal overflow in tested screens |
+
+One pre-existing Starlette TestClient deprecation warning remains. Browser tests use local ephemeral HTTP servers, real authentication/API and the isolated PostgreSQL fixture with existing safety guards. Synthetic data only. The interrupted earlier sandbox run left fixture data; cleanup was restricted to the verified isolated test database and exact fixture users/seed patient before rerunning. No development reset or safety-guard relaxation.
+
+Browser evidence (backend/tests/test_clinic_browser.py):
+1. Walk-in: create patient and verified guardian -> reception -> doctor examination -> prescription/reminder -> finalize -> complete -> publish reminder -> follow-up -> amendment -> publication preview/publication -> refresh and retained record access.
+2. Scheduled: create and confirm appointment -> reschedule with retained patient/provider selection -> reception -> nurse measurement -> nurse denied examination and unrelated doctor sees no assigned clinical records.
+3. Error handling: invalid future birth date rejected by real API, focused accessible error summary, input retention and correction; injected network failure shows error and no demo rows, retry restores real data.
+
+Artifacts: frontend/.test-build/clinic-task7/desktop.png and mobile.png. Tests require installed browser extra, Chrome and frontend dependencies. Build uses a fresh project artifact directory; no ACL changes or deletion outside project artifacts.
+
+### Acceptance boundary
+Task 7 is complete. No new migration or development upgrade in this task. **Phase 3 remains PARTIAL pending Task 8**: development migration/schema verification, complete scheduled and walk-in acceptance on development data, broader security/whole-branch review and final Phase 3 acceptance. The scheduled browser test above stops after measurement/permission checks; it is not claimed as the full scheduled examination-to-publication acceptance. No automatic commit, deployment, customer portal activation, external notifications or Phase 4 work.
