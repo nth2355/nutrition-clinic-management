@@ -1,3 +1,5 @@
+import Clinic from '@/features/clinic/Clinic'
+import { clinicNames, clinicViews } from '@/features/clinic/contracts'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { bmi, dateVN, key, meals, money, planStates, prices, provider, roles, services, shift, staff, stages, today, uid, type Bill, type Entry, type Log, type Measure, type Patient, type Plan, type Role, type Visit } from '@/mocks/demo'
 import { createInitialAppData, type AppData } from '@/mocks/app-data'
@@ -55,7 +57,7 @@ export default function App(){
   useEffect(()=>{setPortal(routeHash.startsWith('#/customer/')||location.pathname.startsWith('/customer/'));const staffView=staffViewFromHash(routeHash);if(staffView)setView(staffView)},[routeHash])
   const auth = useAuth()
   const role = (roleLabels[auth.user!.roles[0]] || roles[2]) as Role
-  const visibleViews = [...(allowed[role] || []).filter(name => !['Nhân sự','Cài đặt','Tài khoản khách hàng'].includes(name)), ...administrationViews(auth.user)]
+  const visibleViews = [...(allowed[role] || []).filter(name => !['Nhân sự','Cài đặt','Tài khoản khách hàng'].includes(name)), ...administrationViews(auth.user), ...clinicViews(auth.user)]
   const [view,setView]=useState(()=>staffViewFromHash(routeHash)||'Tổng quan')
   const [sub,setSub]=useState('')
   const [child,setChild]=useState('BN0001')
@@ -425,6 +427,7 @@ export default function App(){
       <p className="text-muted">Chỉ dùng dữ liệu giả lập. AI không chẩn đoán, kê đơn hoặc tự áp dụng kế hoạch.</p></section></div>
   }
   function workspace(){
+    if(clinicNames.includes(view))return <Clinic key={view} area={view}/>
     if(view==='Thông báo')return <><SectionTitle title="Thông báo" detail={descriptions['Thông báo']}/>{recordPage('Thông báo',false)}</>
     switch(view){
       case 'Tổng quan':case 'Báo cáo':return dashboard()
@@ -442,7 +445,7 @@ export default function App(){
   }
   const sections=[nav.slice(0,1),nav.slice(1,6),[nav[6],['Tài khoản khách hàng','shield'] as const],nav.slice(7)]
   const editorTitles:Record<string,string>={appointment:editor?.id?'Đổi lịch hẹn':'Tạo lịch hẹn',walkin:'Tiếp nhận lượt đến trực tiếp',patient:editor?.id?'Chỉnh sửa hồ sơ':'Tạo hồ sơ bệnh nhân',visitDetail:'Chi tiết lịch hẹn',measure:'Ghi nhận chỉ số thể chất',clinical:'Ghi kết quả khám',assessment:'Đánh giá dinh dưỡng',invoice:'Lập hóa đơn',bill:'Chi tiết hóa đơn',plan:'Lộ trình dinh dưỡng',diary:'Ghi nhận theo dõi nội bộ',roadmapPublish:'Xem trước lộ trình công bố',historyPublish:'Công bố lịch sử khám',reminder:'Lời nhắc của bác sĩ'}
-  const searchResults=global&&visibleViews.some(x=>['Bệnh nhân','Hồ sơ của trẻ','Thanh toán'].includes(x))?scoped.filter(x=>match(`${x.name} ${x.id}`,global)).slice(0,5):[]
+  const searchResults=!clinicNames.includes(view)&&global&&visibleViews.some(x=>['Bệnh nhân','Hồ sơ của trẻ','Thanh toán'].includes(x))?scoped.filter(x=>match(`${x.name} ${x.id}`,global)).slice(0,5):[]
   const invalidStaffRoute=isStaffHashRoute(routeHash)&&!staffViewFromHash(routeHash)
   if(invalidStaffRoute)return <main className="grid min-h-dvh place-items-center p-4"><section className={`${panel} grid w-full max-w-md gap-3 p-6 text-center`}><Empty title="Trang không tồn tại" detail="Đường dẫn không thuộc giao diện Back Office hiện tại."/><Button kind="primary" onClick={()=>go('Tổng quan')}>Về trang tổng quan</Button></section></main>
   if(portal)return <main className="grid min-h-dvh place-items-center p-4"><section className={panel+' grid max-w-md gap-4 p-6'}><Empty title="Cổng khách hàng chưa phát hành" detail="Vòng đời tài khoản khách hàng thuộc Phase 6."/><Button onClick={()=>{setPortal(false);location.hash='#/staff/dashboard'}}>Về Back Office</Button></section></main>

@@ -91,7 +91,7 @@ def session(database):
 def test_connection_and_migration(database):
     with database.connect() as conn:
         assert conn.scalar(text("SELECT 1")) == 1
-        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "20261229_0002"
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "20261230_0003"
         assert set(inspect(conn).get_table_names()) == set(Base.metadata.tables) | {"alembic_version"}
         assert not compare_metadata(MigrationContext.configure(conn, opts={"compare_type": True}), Base.metadata)
         inspector = inspect(conn)

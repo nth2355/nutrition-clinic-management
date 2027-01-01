@@ -11,3 +11,6 @@ __pycache__/
 .pytest_cache/
 *.md
 backend/docs/
+!docs/phases/PHASE_03_CLINIC_MANAGEMENT.md
+!docs/superpowers/specs/2026-12-30-clinic-management-design.md
+!docs/superpowers/plans/2026-12-30-clinic-management.md

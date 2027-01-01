@@ -319,6 +319,9 @@ def save_schedule(db, body, existing=None):
         if existing.canceled: raise HTTPException(409, "Canceled schedules cannot be edited")
         query = query.where(StaffSchedule.id != existing.id)
     if db.scalar(query.limit(1)): raise HTTPException(409, "Schedule overlaps an existing shift")
+    if existing:
+        from app.modules.clinic.scheduling import protect_shift
+        protect_shift(db, existing, body)
     schedule = existing or StaffSchedule()
     for key, value in body.model_dump().items(): setattr(schedule, key, value)
     db.add(schedule); db.flush()
@@ -351,6 +354,9 @@ def cancel_schedule(schedule_id: UUID, current=Depends(require_permission("sched
     schedule = db.get(StaffSchedule, schedule_id)
     if not schedule: raise HTTPException(404, "Schedule not found")
     db.scalar(select(Staff).where(Staff.id == schedule.staff_id).with_for_update())
+    db.refresh(schedule)
+    from app.modules.clinic.scheduling import protect_shift
+    protect_shift(db, schedule)
     schedule.canceled = True
     audit(db, "schedules.cancel", "staff_schedule", schedule.id, current.user.id)
     db.commit()

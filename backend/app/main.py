@@ -18,7 +18,7 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
-    if request.url.path.startswith(("/api/v1/auth", "/api/v1/admin")):
+    if request.url.path.startswith(("/api/v1/auth", "/api/v1/admin", "/api/v1/clinic")):
         response.headers["Cache-Control"] = "no-store"
     if get_settings().secure_cookie:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"

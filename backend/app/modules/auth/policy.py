@@ -19,6 +19,9 @@ OPERATIONS = {p for p in PERMISSIONS if p.startswith(("staff.", "schedules.", "s
 READ_ONLY = {"schedules.read", "services.read"}
 DEFAULT_MATRIX = {code: (PERMISSIONS if code == "admin" else OPERATIONS if code == "manager"
                          else set() if code == "customer" else READ_ONLY) for code in ROLE_NAMES}
+from app.modules.clinic.permissions import CLINIC_ROLE_PERMISSIONS
+DEFAULT_MATRIX = {code: set(grants) | CLINIC_ROLE_PERMISSIONS.get(code, set()) for code, grants in DEFAULT_MATRIX.items()}
+PERMISSIONS = set(PERMISSIONS) | set().union(*CLINIC_ROLE_PERMISSIONS.values())
 # Non-admin roles may never acquire account/security administration capabilities.
 ROLE_CEILINGS = {code: set(perms) for code, perms in DEFAULT_MATRIX.items()}
 
