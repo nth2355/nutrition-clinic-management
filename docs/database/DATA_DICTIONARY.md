@@ -95,3 +95,12 @@ No schema revision added; uses 20261230_0003 entities.
 - follow_ups: unique visit_id and appointment_id, follow_up_date synchronized with appointment rescheduling, reason/instructions and created_by_id. Clinical instructions are absent from operational appointment responses.
 - medical_reminders: record/visit/patient scope validated; draft/published/canceled, optimistic version, author, due date, published_by_id/published_at. API prevents changes to published content; withdrawal preserves it. This is application enforcement; immutable publication snapshots are additionally protected by existing database triggers.
 - medical_publications: unique record/version, prior_version_id, published_by_id, created_at (publication timestamp), source_record_version, amendment_id and JSONB snapshot. Existing database triggers reject update/delete. Snapshot contains allowlisted fields and exact selected artifact IDs/versions; measurement UUID identifies an immutable measurement.
+
+
+## Phase 3 acceptance additions
+Current development head: 20261230_0003; 36 domain tables verified.
+- visit_services: visit/patient/service associations and active attendance uniqueness; preserves requested services independently of optional appointments.
+- visits: arrival_time is timezone-aware and may be null on preserved legacy rows; legacy_incomplete flags missing provenance. Reconciliation records explicit verified guardian, care team, services and actual arrival_time without overwriting old arrived_at.
+- vital_measurements: recorded_at may be null for legacy entries; measured_at remains available as a date-only historical value. UI labels missing time instead of displaying Unix epoch. Corrections append records linked by supersedes_id.
+- medical_reminders.created_by_id preserves original authorship; assignment controls draft edits and record finalized_by_id controls publication/withdrawal.
+No extra Task 8 schema revision was needed. [Migration verification](PHASE03_DATABASE_VERIFICATION.json) records safe hashes and row-count preservation.

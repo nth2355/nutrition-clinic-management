@@ -1,30 +1,9 @@
 # Requirements Traceability Matrix
 
-| Group | Codes | Phase 1 design coverage | Implementation status |
-|---|---|---|---|
-| Clinic | PK01-PK09 | Patient, guardian, appointment, visit, medical record, vital, reminder entities | DESIGNED |
-| Nutrition | DD01-DD11 | Assessment, food, plan, version and follow-up entities | DESIGNED |
-| Administration | QT01-QT09 | User, role, permission, staff, schedule, audit and service entities | DESIGNED |
-| AI Agent | AI01-AI12 | Knowledge and conversation entities remain out of physical Phase 1 scope | PLANNED/Phase 7 |
-| Billing | TT01-TT12 | Price, invoice, item, payment method, payment and status history entities | DESIGNED |
-| Customer Portal | KH01-KH06 | Reuse shared User and one Patient-to-CustomerAccount relationship | DESIGNED |
-
-## Mismatches and unresolved requirements
-
-- Detailed functional acceptance criteria for 59 codes are not available outside the code summary.
-- Clinical formulas and nutritional thresholds are intentionally not invented.
-- Authentication, password policy and QR behavior require Phase 2 confirmation.
-
-## Phase 1.1 scope clarification
-
-ORM presence is not functional implementation or live database acceptance.
-Prescription line items/dosages, menus/meal items/intake tracking, nutrient composition,
-patient-scoped grants, publication enforcement and immutable nutrition versions are
-PLANNED. Nutrition version uniqueness/positive numbering and payment amount checks
-are also PLANNED safeguards, absent from the current schema. No backend CRUD,
-authentication or RBAC is IMPLEMENTED. See the Phase 1.1 report for review findings.
+Updated 2027-01-02. Current acceptance supersedes historical task checkpoints. Schema presence alone is not functional verification.
 
 ## Phase 2 traceability
+
 
 | Requirement | Status | Evidence |
 |---|---|---|
@@ -37,33 +16,35 @@ authentication or RBAC is IMPLEMENTED. See the Phase 1.1 report for review findi
 | Customer account lifecycle | PLANNED | QT01 rejects customer role; creation belongs to Phase 6 |
 | Audit UI | PLANNED | Audit data is recorded server-side; search UI belongs to Phase 8 |
 
-## Phase 3 Task 2 checkpoint
-| Requirement | Status | Evidence / remaining work |
+
+## Phase 3 acceptance
+
+| Requirement | Status | Implementation and executed evidence |
 |---|---|---|
-| PK01 patient backend | IMPLEMENTED & VERIFIED on isolated PostgreSQL | test_clinic_patients.py: create/search/filter/version/archive/duplicates, guardians, assignment/permission boundaries |
-| PK01 frontend and development acceptance | PLANNED | Task 7 integration and Task 8 live development acceptance remain |
-| Patient-scoped clinical profile | IMPLEMENTED & VERIFIED | Assigned doctor versus nurse, dual-role isolation, completion/revocation tests |
-| PK02?PK09 and DD01 workflows | PLANNED | Schema support is not completed workflow implementation |
+| PK01 Patient management | IMPLEMENTED & VERIFIED | Patients/guardians API and React profile; test_clinic_patients.py; shared guardian + pagination browser |
+| PK02 Appointments | IMPLEMENTED & VERIFIED | Availability, booking/state/reschedule/cancel; test_clinic_scheduling.py; simultaneous booking and scheduled browser |
+| PK03 Reception | IMPLEMENTED & VERIFIED | Scheduled/walk-in, queue/assignment/idempotency, legacy reconciliation; test_clinic_reception.py and test_clinic_acceptance_fixes.py |
+| PK04 Examination | IMPLEMENTED & VERIFIED | Assigned clinician workflow, findings/diagnosis/instructions, state validation; test_clinic_records.py; scheduled/walk-in browser |
+| PK05 Medical records | IMPLEMENTED & VERIFIED | Versioned draft/finalization, immutable originals, traceable amendments; record/schema tests and browser publication |
+| PK06 Prescriptions | IMPLEMENTED & VERIFIED | Clinician-entered header/items, validation and finalized linkage; record tests and walk-in browser |
+| PK07 Follow-ups | IMPLEMENTED & VERIFIED | Shared scheduling, source links, reception operational path, reschedule/cancel; publication/acceptance tests and walk-in browser |
+| PK08 Reminders | IMPLEMENTED & VERIFIED | Draft/transfer/publish/withdraw, provenance and restricted history; publication/acceptance tests and browser |
+| PK09 Medical history publication | IMPLEMENTED & VERIFIED | Internal immutable snapshots, cumulative corrections, selected artifacts and version metadata; publication/acceptance tests and browser |
+| DD01 Physical measurements | IMPLEMENTED & VERIFIED | Height, weight, numerical BMI, timestamp/actor, historical corrections and patient/visit scope; reception/schema tests and nurse browser |
+| Patient-level isolation | VERIFIED | Unassigned, cross-patient, dual-role nurse, historical draft, revoked/closed-scope negatives on live PostgreSQL |
+| Phase 3 development migration | VERIFIED | 0002 to 0003, 36 tables; preserved rows/grants, seed twice, Alembic check |
+| Existing regression | VERIFIED | 124 backend tests (including 4 browser), 17 frontend tests, typecheck/build; 15 separate Phase 2 development-browser checks |
 
-## Phase 3 Task 3 checkpoint
-PK02 backend scheduling: IMPLEMENTED and PostgreSQL regression verified, including lifecycle, availability, conflicts, concurrent booking, provider scope and shift protection. Calendar frontend and full clinical E2E remain PLANNED. Follow-up uses the scheduling service in Task 6; no follow-up workflow is claimed here.
+Final backend count includes unit and guarded live PostgreSQL integration tests; it is not 124 exclusively integration tests. Three development Phase 3 browser scenarios separately verify scheduled care, walk-in care and validation/network failure recovery.
 
-## Phase 3 Task 4 checkpoint
-PK03 backend reception/queue/assignment and DD01 measurement recording/history/corrections: IMPLEMENTED, verified on isolated PostgreSQL. Reception supports scheduled and walk-in patients; concurrent identical replay creates one visit. Frontend and complete examination-to-publication acceptance remain pending Tasks 5?8.
+## Deferred boundaries
 
-## Phase 3 Task 5 checkpoint
-PK04 examination, PK05 draft/finalized records and traceable amendments, PK06 clinician-authored prescriptions: backend IMPLEMENTED and VERIFIED on isolated PostgreSQL (7 tests; full backend 102 passed). Frontend and full scheduled/walk-in browser acceptance remain PLANNED. PK07-PK09 follow-up/reminder/publication workflows remain Task 6. Historical checkpoint entries above describe earlier task states.
+| Area | Status / boundary |
+|---|---|
+| DD02–DD11 and nutritional interpretation | PLANNED; no adult BMI thresholds or invented clinical rules |
+| Customer account lifecycle / customer-visible delivery | PLANNED for Phase 6; QT01 employee flow does not issue customer accounts |
+| External reminders | PLANNED; internal publication does not send messages |
+| Billing, AI and remaining administration/audit UI | PLANNED for their respective later phases |
+| Production deployment/load/security certification | Not claimed by local Phase 3 acceptance |
 
-## Phase 3 Task 6 checkpoint
-| Requirement | Status | Evidence / remaining work |
-|---|---|---|
-| PK07 follow-up backend | IMPLEMENTED & VERIFIED | Shared scheduling, source relation, repeat request, conflicts, rescheduling/cancellation, scoped upcoming list |
-| PK08 reminder backend | IMPLEMENTED & VERIFIED | Draft editing, publish/withdraw, immutable content through API, metadata and structured amendments |
-| PK09 publication backend | IMPLEMENTED & VERIFIED | Finalizer-only, finalized sources, selected artifacts, explicit amendment selection, immutable redacted snapshots and concurrent version conflict |
-| PK07-PK09 frontend/E2E | PLANNED | Tasks 7-8 remain; no customer portal or notification delivery |
-Evidence: test_clinic_publication.py (8 tests); full backend 110 passed, 0 failed/skipped. This checkpoint supersedes earlier PLANNED entries for these backend requirements.
-
-## Phase 3 Task 7 checkpoint — 2027-01-01
-PK01-PK09 and DD01 clinic screens are IMPLEMENTED with real API integration. Patient/guardian, appointment/calendar, reception, measurement, examination/record/prescription, follow-up/reminder and publication forms reuse the existing design system and permission navigation.
-Verification: 16 frontend tests; 3 live browser/API/PostgreSQL scenarios included in 115 passing backend-suite tests. Walk-in examination-to-publication, scheduled booking/rescheduling/reception/measurement, denied access and failed-form/network recovery were executed. Typecheck and production build passed.
-Overall requirement acceptance remains PARTIAL until Task 8 development migration, complete scheduled workflow and final whole-phase review. Earlier PLANNED frontend checkpoints are historical and superseded here.
+Earlier Phase 1 schema-only gaps for prescription items, patient scope and clinical publication are resolved by Phase 3. Nutrition/payment safeguards outside this scope remain deferred. Detailed evidence: [Phase 3 report](../phases/PHASE_03_CLINIC_MANAGEMENT.md).

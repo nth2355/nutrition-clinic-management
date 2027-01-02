@@ -100,11 +100,11 @@ All endpoints use /api/v1/clinic, existing authenticated session/RBAC and CSRF o
 | PUT /records/{id}/follow-up | clinic.followups.manage | Same fields plus appointment version; shared rescheduling validation |
 | POST /records/{id}/follow-up/cancel | clinic.followups.manage | Appointment version; shared cancellation rules |
 | POST /records/{id}/reminders | clinic.reminders.write | title/content/due_date; assigned doctor on an in-progress draft record |
-| GET /records/{id}/reminders | clinic.records.read | Record scope; limit/offset, all lifecycle states |
-| PUT /reminders/{id} | clinic.reminders.write | Full draft replacement plus version; author and active record scope |
-| POST /reminders/{id}/publish | clinic.reminders.publish | version; finalized-record author who created the reminder |
-| POST /reminders/{id}/cancel | clinic.reminders.publish | version; author; retains content and prior publication metadata |
-| GET /records/{id}/publications | clinic.publications.read | Record scope, immutable version history, limit/offset |
+| GET /records/{id}/reminders | clinic.records.read | Record scope; limit/offset; other clinicians reading finalized history see only previously published reminders |
+| PUT /reminders/{id} | clinic.reminders.write | Full draft replacement plus version; currently assigned doctor and active draft record scope |
+| POST /reminders/{id}/publish | clinic.reminders.publish | version; record finalizer, regardless of original reminder creator |
+| POST /reminders/{id}/cancel | clinic.reminders.publish | version; record finalizer; retains content and prior publication metadata |
+| GET /records/{id}/publications | clinic.publications.read | Record scope, immutable version history, limit/offset; total and latest_version independent of current page |
 | POST /records/{id}/publications | clinic.publications.publish | Finalizer only; expected_version, record_version, amendment_id, reason, selected prescription_ids/reminder_ids/measurement_ids |
 
 One follow-up per source visit. Identical retry while pending/confirmed returns the existing follow-up; changed input/state returns 409. Creation of appointment, source link and audits is atomic. Operational appointment rescheduling/cancellation remains available to reception without exposing follow-up instructions; rescheduling synchronizes follow_up_date.
@@ -116,3 +116,13 @@ These are internal workflows only: no customer-facing endpoint, external notific
 - GET /api/v1/clinic/options requires clinic.visits.read. Returns active eligible staff (id/name/doctor-or-nurse role), active medical services (id/name), and current_staff_id. No account credentials, login names or personnel contact information. Selection does not confer authorization; writes revalidate eligibility and scope.
 - GET /api/v1/clinic/records requires clinic.records.read and actual doctor scope. Supports patient_id, limit, offset; returns id, visit_id, patient_id/name, status, version and finalized_at. Includes assigned open-visit records, relevant finalized patient history during active care, and the clinician's own finalized records after completion. An unrelated doctor gets an empty index.
 Frontend uses the existing cookie/CSRF API client; 401/403 handling is unchanged. Failed requests never switch to demo responses. Clinical snapshots are previewed with cumulative corrections and explicit selected artifacts before submission; server validation remains authoritative.
+
+
+## Phase 3 Task 8 acceptance additions
+All paths below are under /api/v1/clinic and use existing session/CSRF guards.
+- GET /guardians: clinic.patients.manage; q (minimum two characters), limit/offset. Searches name/phone and returns minimal id/full_name/phone/id_document_masked. Link an existing identity with guardian_id; unchanged identity fields are omitted when updating relationship/verification. Shared identity updates retain backend restrictions.
+- POST /visits/{id}/follow-up: clinic.appointments.manage and operational visit scope; source record must be finalized. Accepts AppointmentBody, not clinical instructions; source patient must match. Returns id, visit_id and appointment only. Uses the same transaction/scheduling/conflict checks as clinician follow-up; identical retry is idempotent.
+- POST /visits/{id}/reconcile: clinic.reception.manage; version, provider_id, optional nurse_id, guardian_id, unique service_ids, explicit timezone-aware nonfuture arrival_time and identity_verified=true. Only incomplete registered/waiting visits without a clinical record can resume. Preserve old arrived_at. Validate guardian, staff, service, patient and active-service conflicts. A linked appointment is locked and must be pending/confirmed/checked_in; pending/confirmed becomes checked_in atomically with audit/version. Canceled appointments cannot be resumed through reconciliation.
+- Legacy registered/waiting attendance may be canceled without inventing missing clinical information; preserved historical clinical content must not be resumed as a new examination.
+- GET /records/{id}/publications returns total and authoritative latest_version even on an older page. Submit that version for optimistic publication conflict checks.
+- GET /records/{id}/reminders excludes unpublished drafts from another doctor's finalized-history view, but preserves historical published/withdrawn reminders.

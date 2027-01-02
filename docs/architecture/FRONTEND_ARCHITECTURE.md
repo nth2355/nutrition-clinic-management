@@ -72,3 +72,9 @@ Mọi dữ liệu application demo được khởi tạo tại `mocks/app-data.t
 The clinic workspace is now separated into features/clinic: Patients, Appointments, Reception, Records, shared request/form helpers, contracts/types and readable clinical content. App.tsx routes the four clinic areas to this module. Legacy demonstrations remain isolated to unimplemented areas and are marked as demo.
 The existing Figma-derived sidebar/header, Button, Modal, FormField, Table, Pager, Calendar and design tokens are reused. Clinic navigation uses server-issued permissions; backend patient scope is authoritative. Async selectors retain prefilled values, stale fetch results are discarded, failed forms retain inputs, and validation errors have a focused summary and field accessibility attributes. Existing session-generation checks prevent stale requests crossing login sessions.
 Calendar currently uses the existing day view with date selection, real appointment rows and server-provided available slots. Lists use server pagination. No frontend state or localStorage acts as a patient database.
+
+
+## Phase 3 acceptance closure
+GuardianFields reuses existing form controls for either new guardian entry or searching/linking an existing identity. Relationship-only updates omit unchanged identity. Patient measurement/record histories and publication history use server pagination; publication submissions use authoritative latest_version.
+Reception supports guarded legacy reconciliation and operational linked follow-ups without clinical instructions. Record reminder actions follow current draft assignment/finalizer scope, not original creator identity.
+Final browser coverage includes real API-backed scheduled/walk-in flows, shared guardian editing, profile pagination, validation focus and network failure/retry. Existing demo modules outside Phase 3 remain isolated from real authentication and clinic API flows.

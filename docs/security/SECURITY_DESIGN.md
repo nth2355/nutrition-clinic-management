@@ -29,3 +29,8 @@ Audit ghi actor, action, target, timestamp và outcome. Không ghi password, tok
 - CSRF/origin enforcement
 - No sensitive password/token response
 - PostgreSQL schedule conflict and constraint integrity
+
+## Verified Phase 3 patient boundary
+Role permissions are necessary but insufficient for clinical access. Assigned care-team scope is checked server-side for each resource; admin/manager roles do not grant clinical content access. Completed care closes active scope, while the finalizer retains own-record reading/amendment/publication rights.
+Draft reminders follow current assigned doctor ownership; finalized historical readers do not receive unpublished reminder drafts. Operational reception/follow-up contracts omit clinical instructions. Publication creates immutable allowlisted snapshots and never activates public access.
+Live tests cover cross-patient/dual-role/revocation/state boundaries, concurrent booking/reception and rollback. Security mutation locking serializes critical checks; throughput/load capacity was not measured by these functional tests.
