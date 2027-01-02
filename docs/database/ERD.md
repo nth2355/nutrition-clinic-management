@@ -49,3 +49,22 @@ erDiagram
 - A nutrition plan uses versioned snapshots.
 - Invoice items snapshot unit prices.
 - A patient has at most one customer account.
+
+
+## Phase 3 extensions — revision 20261230_0003
+The original diagram describes the foundation; these additional relationships are now implemented.
+
+```mermaid
+erDiagram
+  VISIT ||--o{ VISIT_SERVICE : requests
+  SERVICE ||--o{ VISIT_SERVICE : identifies
+  PRESCRIPTION ||--|{ PRESCRIPTION_ITEM : contains
+  MEDICAL_RECORD ||--o{ MEDICAL_AMENDMENT : corrects
+  MEDICAL_RECORD ||--o{ MEDICAL_PUBLICATION : versions
+  MEDICAL_RECORD ||--o{ MEDICAL_REMINDER : originates
+  APPOINTMENT ||--o| FOLLOW_UP : schedules
+  USER ||--o{ MEDICAL_AMENDMENT : authors
+  USER ||--o{ MEDICAL_PUBLICATION : publishes
+```
+
+Patient/visit composite constraints prevent mismatched clinical links. Publications retain selected source versions and immutable JSONB snapshots. Detailed fields and lifecycle enforcement are in the data dictionary and business rules.

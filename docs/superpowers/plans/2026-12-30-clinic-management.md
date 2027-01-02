@@ -26,11 +26,11 @@
 ### Task 1: Clinic schema and integrity
 Files: modify backend/app/modules/clinic/models.py, backend/tests/test_database.py, backend/tests/test_models.py; create backend/migrations/versions/20261230_0003_clinic_management.py and backend/tests/test_clinic_schema.py.
 Interfaces: ORM Patient/Guardian/Appointment/Visit/VitalMeasurement/MedicalRecord/Prescription/MedicalReminder/FollowUp remain; add VisitService, PrescriptionItem, MedicalAmendment, MedicalPublication.
-- [ ] Write tests for new tables/columns, cross-patient visit/appointment and measurement links, primary guardian, prescription required values, state checks, overlapping provider bookings and immutable snapshots.
-- [ ] Run pytest tests/test_clinic_schema.py --tb=short: expected missing schema failures.
-- [ ] Implement new revision 0003 and ORM, nullable legacy additions, version counters, timezone timestamps, composite FKs, btree_gist provider/time exclusion, lookup indexes, immutable snapshot/amendment triggers. btree_gist is available and CREATE privilege verified in both DBs.
-- [ ] Run whole pytest suite: expected pass with updated head/table-count assertions. Migration fixture verifies upgrade/downgrade/re-upgrade.
-- [ ] Record tests and migration decisions in ledger; no commit.
+- [x] Write tests for new tables/columns, cross-patient visit/appointment and measurement links, primary guardian, prescription required values, state checks, overlapping provider bookings and immutable snapshots.
+- [x] Run pytest tests/test_clinic_schema.py --tb=short: expected missing schema failures.
+- [x] Implement new revision 0003 and ORM, nullable legacy additions, version counters, timezone timestamps, composite FKs, btree_gist provider/time exclusion, lookup indexes, immutable snapshot/amendment triggers. btree_gist is available and CREATE privilege verified in both DBs.
+- [x] Run whole pytest suite: expected pass with updated head/table-count assertions. Migration fixture verifies upgrade/downgrade/re-upgrade.
+- [x] Record tests and migration decisions in ledger; no commit.
 
 ### Task 2: Permission policy, patients and guardians
 Files: create backend/app/modules/clinic/{schemas,policy,patients,router}.py, backend/tests/test_clinic_patients.py; modify auth/policy.py, api/v1/router.py, main.py and frontend auth permission navigation tests when consumed.
@@ -86,15 +86,17 @@ Interfaces: Clinic({area:'patients'|'appointments'|'reception'|'examination'}), 
 
 ### Task 8: Live migration, full acceptance and documentation
 Files: create backend/scripts/verify_phase3_browser.py; update docs/{architecture,database,api,security,requirements,phases} existing files, README, PROJECT_PROGRESS.md.
-- [ ] Run full guarded PostgreSQL regression; inspect migration and apply upgrade head to development without reset; alembic check expected no drift; seed catalog twice without restoring revocations.
-- [ ] Execute real synthetic scheduled and walk-in browser workflows plus unauthorized, cross-patient and invalid-state cases; capture counts and safe screenshots; revoke verification accounts afterward and retain audit.
-- [ ] Run all frontend regression, typecheck/build, Phase2 browser regression adapted to new head; verify keyboard and mobile/desktop.
-- [ ] Update traceability PK01–PK09/DD01 and A–M report with actual statuses/counts and evidence. No completion claims for unexecuted workflows.
-- [ ] Dispatch independent whole-change code review per requesting-code-review; resolve Critical/Important with RED/GREEN coverage and full suite.
-- [ ] Final diff check, preserved migration hashes, no secrets, no commit. Stop after Phase3.
+- [x] Run full guarded PostgreSQL regression; inspect migration and apply upgrade head to development without reset; alembic check expected no drift; seed catalog twice without restoring revocations.
+- [x] Execute real synthetic scheduled and walk-in browser workflows plus unauthorized, cross-patient and invalid-state cases; capture counts and safe screenshots; revoke verification accounts afterward and retain audit.
+- [x] Run all frontend regression, typecheck/build, Phase2 browser regression adapted to new head; verify keyboard and mobile/desktop.
+- [x] Update traceability PK01–PK09/DD01 and A–M report with actual statuses/counts and evidence. No completion claims for unexecuted workflows.
+- [x] Dispatch independent whole-change code review per requesting-code-review; resolve Critical/Important with RED/GREEN coverage and full suite.
+- [x] Final diff check, preserved migration hashes, no secrets, no commit. Stop after Phase3.
 
 ## Self-review
 All ten requirement codes map to Tasks2–7; constraints and negative tests map to Tasks1–8. Scheduling is shared with follow-up; no duplicate session client. Imported fixture safeguards are unchanged. Any unexpected business rule is resolved against the approved spec and logged; material unresolved decisions go to the user.
 
 ## Execution record
 Design approved by user 2026-12-30. Native method follows their instruction to implement directly, incrementally in the current workspace. The existing no-auto-commit instruction overrides skill commit steps. No separate plan approval is requested for implementation decisions already authorized.
+
+Task 8 completed 2027-01-02 on phase-3-acceptance: 124 backend passed; 17 frontend passed; typecheck/build pass; development 0003/36 tables and seed twice verified; 3 Phase 3 development browser workflows and 15 Phase 2 checks passed. Independent review resolved. No automatic commit/push or Phase 4. See the final Phase 3 report.

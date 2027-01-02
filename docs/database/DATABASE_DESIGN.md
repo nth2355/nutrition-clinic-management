@@ -93,3 +93,10 @@ for schedule time ranges and service categories.
 
 No applied migration is edited or reset. Development and test databases are upgraded
 by Alembic; live verification reports revision head `20261229_0002`.
+
+
+## Current Phase 3 schema — verified 2027-01-02
+Current development head is 20261230_0003 with 36 domain tables (excluding Alembic metadata). The Phase 1/2 counts above are historical checkpoints.
+New tables: visit_services, prescription_items, medical_amendments, medical_publications. Existing clinical entities gain timezone-aware lifecycle/provenance fields and optimistic versions. Composite foreign keys protect patient/visit consistency; provider/time exclusion and active patient/service uniqueness protect concurrent scheduling and reception. Finalized records, amendments and publication snapshots have database immutability safeguards.
+Development upgrade preserved existing row counts. Two seed passes preserved existing grants/revocations. Alembic check passed; isolated tests exercise rollback/re-upgrade. Evidence: [PHASE03_DATABASE_VERIFICATION.json](PHASE03_DATABASE_VERIFICATION.json).
+Task 8 required no new DDL or edits to already applied migrations.

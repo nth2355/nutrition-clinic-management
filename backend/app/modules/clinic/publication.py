@@ -23,8 +23,18 @@ def follow_data(db, row):
 def follow_for(db, record):
     return db.scalar(select(FollowUp).where(FollowUp.visit_id == record.visit_id).with_for_update())
 
-def save_follow_up(db, current, record_id, body, update=False):
-    record = authored_record(db, current, record_id)
+def save_follow_up(db, current, record_id, body, update=False, operational=False):
+    if operational:
+        from .models import MedicalRecord
+        from .policy import visit_scope
+        if "clinic.appointments.manage" not in current.permissions: raise HTTPException(403,"Permission denied")
+        record=db.get(MedicalRecord,record_id)
+        if not record: raise HTTPException(404,"Source visit not found")
+        visit_scope(db,current,record.visit_id,write=True)
+        if record.status!="finalized": raise HTTPException(409,"Finalize source visit first")
+    else:
+        record = authored_record(db, current, record_id)
+    instructions = None if operational else body.instructions
     visit = db.get(Visit, record.visit_id)
     if body.patient_id != visit.patient_id: raise HTTPException(422, "Follow-up patient must match source visit")
     row = follow_for(db, record)
@@ -34,18 +44,18 @@ def save_follow_up(db, current, record_id, body, update=False):
         appointment = db.get(Appointment, row.appointment_id)
         reschedule_appointment(db, appointment.id, AppointmentUpdate(**appointment_body.model_dump(), version=body.version),
                                current, authorized_row=appointment, commit=False)
-        row.instructions, row.reason = body.instructions, body.reason
+        row.instructions, row.reason = instructions, body.reason
     elif row:
         if not row.appointment_id: raise HTTPException(409, "Legacy follow-up requires reconciliation")
         appointment = db.get(Appointment, row.appointment_id)
         same = all(getattr(appointment, key) == value for key, value in appointment_body.model_dump().items())
-        if not same or row.instructions != body.instructions or appointment.status not in {"pending", "confirmed"}:
+        if not same or (not operational and row.instructions != instructions) or appointment.status not in {"pending", "confirmed"}:
             raise HTTPException(409, "Follow-up already exists with different content or state")
         return row
     else:
         appointment = book_appointment(db, appointment_body, current, commit=False)
         row = FollowUp(visit_id=visit.id, appointment_id=appointment.id, follow_up_date=appointment.appointment_date,
-                       reason=body.reason, instructions=body.instructions, created_by_id=current.user.id)
+                       reason=body.reason, instructions=instructions, created_by_id=current.user.id)
         db.add(row)
     db.flush()
     audit(db, "clinic.follow_up.save", "follow_up", row.id, current.user.id)
@@ -80,7 +90,6 @@ def save_reminder(db, current, record_id, body, identifier=None):
         if not row or row.medical_record_id != record.id: raise HTTPException(404, "Reminder not found")
         if row.status != "draft": raise HTTPException(409, "Only draft reminders can be edited")
         check_version(row, body.version)
-        if row.created_by_id != current.user.id: raise HTTPException(403, "Reminder author required")
         row.version += 1
     else:
         row = MedicalReminder(patient_id=visit.patient_id, visit_id=visit.id, medical_record_id=record.id,
@@ -101,7 +110,6 @@ def transition_reminder(db, current, identifier, body, publish):
         scoped_record(db, current, record.id, write=True)
     db.refresh(row, with_for_update=True)
     check_version(row, body.version)
-    if row.created_by_id != current.user.id: raise HTTPException(403, "Reminder author required")
     if row.status == "canceled" or (publish and row.status != "draft"):
         raise HTTPException(409, "Invalid reminder transition")
     if publish:

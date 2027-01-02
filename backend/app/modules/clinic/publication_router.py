@@ -1,7 +1,7 @@
 from datetime import date
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from .policy import clinic_permission
@@ -40,9 +40,11 @@ def reminder_create(record_id: UUID, body: ReminderBody, current=Depends(clinic_
 @router.get("/records/{record_id}/reminders")
 def reminders(record_id: UUID, limit: int=Query(25,ge=1,le=100), offset: int=Query(0,ge=0),
               current=Depends(clinic_permission("clinic.records.read")), db: Session=Depends(get_db)):
-    scoped_record(db, current, record_id)
-    rows = db.scalars(select(MedicalReminder).where(MedicalReminder.medical_record_id == record_id)
-                      .order_by(MedicalReminder.created_at, MedicalReminder.id).limit(limit).offset(offset))
+    record = scoped_record(db, current, record_id)
+    query=select(MedicalReminder).where(MedicalReminder.medical_record_id==record_id)
+    if record.status=="finalized" and record.finalized_by_id!=current.user.id:
+        query=query.where(MedicalReminder.published_at.is_not(None))
+    rows = db.scalars(query.order_by(MedicalReminder.created_at, MedicalReminder.id).limit(limit).offset(offset))
     return {"items": [reminder_data(row) for row in rows]}
 
 @router.put("/reminders/{identifier}")
@@ -68,7 +70,9 @@ def publications(record_id: UUID, limit: int=Query(25,ge=1,le=100), offset: int=
     scoped_record(db, current, record_id)
     rows = db.scalars(select(MedicalPublication).where(MedicalPublication.medical_record_id == record_id)
                       .order_by(MedicalPublication.version).limit(limit).offset(offset))
-    return {"items": [publication_data(row) for row in rows]}
+    return {"items": [publication_data(row) for row in rows],
+            "latest_version":db.scalar(select(func.coalesce(func.max(MedicalPublication.version),0)).where(MedicalPublication.medical_record_id==record_id)),
+            "total":db.scalar(select(func.count()).select_from(MedicalPublication).where(MedicalPublication.medical_record_id==record_id))}
 
 @router.get("/follow-ups")
 def follow_list(start: date | None=None, end: date | None=None, limit: int=Query(25,ge=1,le=100),
@@ -96,3 +100,15 @@ def follow_list(start: date | None=None, end: date | None=None, limit: int=Query
     if end: query = query.where(Appointment.appointment_date <= end)
     return page(db, query.order_by(Appointment.appointment_date, Appointment.time_slot, FollowUp.id),
                 lambda row: follow_data(db, row), limit, offset)
+
+
+from .schemas import AppointmentBody
+@router.post("/visits/{visit_id}/follow-up",status_code=201)
+def operational_followup(visit_id:UUID,body:AppointmentBody,current=Depends(clinic_permission("clinic.appointments.manage")),db:Session=Depends(get_db)):
+    from .models import MedicalRecord
+    from .policy import visit_scope
+    visit_scope(db,current,visit_id,write=True)
+    record=db.scalar(select(MedicalRecord).where(MedicalRecord.visit_id==visit_id))
+    if not record: raise HTTPException(409,"Source visit has no finalized record")
+    row=save_follow_up(db,current,record.id,body,operational=True)
+    return {"id":row.id,"visit_id":row.visit_id,"appointment":follow_data(db,row)["appointment"]}

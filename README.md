@@ -4,9 +4,8 @@
 
 Đây là ứng dụng ReactJS + TypeScript + Vite + Tailwind CSS v4 với backend FastAPI,
 PostgreSQL, server-side session và RBAC. Phase 2 đã nghiệm thu authentication và QT01–QT05.
-Phase 3 đã hoàn thành Tasks 1–7: backend và giao diện clinic kết nối API thực tế,
-được kiểm thử trên PostgreSQL riêng biệt. Task 8 (migration phát triển, nghiệm thu toàn
-phase và review tổng thể) còn chờ; chưa xác nhận Phase 3 hoàn thành.
+Phase 3 đã hoàn thành Tasks 1–8: PK01–PK09 và DD01 dùng API thực tế; migration phát triển,
+PostgreSQL integration, browser E2E và review tổng thể đã được nghiệm thu.
 Dinh dưỡng ngoài DD01, thanh toán, AI Agent và Customer Portal vẫn là demo hoặc PLANNED.
 Các phần mô tả quy trình tổng thể bên dưới không đồng nghĩa tất cả chức năng đã phát hành.
 
@@ -244,8 +243,7 @@ Nó thực hiện upgrade → downgrade → upgrade và dọn schema đã tạo 
 không chạy downgrade thủ công trên database phát triển. Nếu test bị ngắt và để lại bảng,
 kiểm tra thủ công đúng database test trước khi dọn; không xóa database.
 
-Xem [báo cáo Phase 1.1](docs/phases/PHASE_01_1_DATABASE_VERIFICATION.md) để biết các bước
-chưa được kiểm chứng trên PostgreSQL thực tế.
+Xem [báo cáo Phase 1.1](docs/phases/PHASE_01_1_DATABASE_VERIFICATION.md) để xem bằng chứng nghiệm thu PostgreSQL thực tế.
 
 - Liveness: `GET http://127.0.0.1:8100/api/v1/health`
 - Readiness: `GET http://127.0.0.1:8100/api/v1/health/ready`
@@ -287,35 +285,22 @@ frontend/
 - `frontend/src/shared/components/ui/`: component giao diện dùng chung.
 - `frontend/src/styles/index.css`: stylesheet toàn cục và theme.
 
-## Hướng dẫn trình diễn
+## Sử dụng và phạm vi demo
 
-Các luồng Phase 2 dùng tài khoản thật đã bootstrap. Các phân hệ demo tương lai
-vẫn có thể hiển thị trong **Chế độ trình diễn**:
-
-- Quản trị viên, quản lý, lễ tân, điều dưỡng, bác sĩ, chuyên gia dinh dưỡng và thu ngân truy cập không gian nhân viên.
-- Khách hàng mở Cổng khách hàng qua `#/customer/login`.
-- Tài khoản mẫu: `BN0001 / MinhHoa2026!`.
-
-Các tình huống có thể thử:
-
-- Lễ tân hoặc thu ngân cấp tài khoản sau khi thanh toán và xác minh người giám hộ.
-- Thu ngân ghi nhận tiền mặt/chuyển khoản, đối chiếu số tiền và xác nhận thanh toán.
-- Bác sĩ công bố lời nhắc hoặc lịch sử khám.
-- Chuyên gia lưu nháp, gửi duyệt, phê duyệt và công bố lộ trình dinh dưỡng.
-- Khách hàng đăng nhập lần đầu, đổi mật khẩu tạm và xem ba nhóm thông tin đã công bố.
-
-Chỉ các phân hệ demo khởi tạo lại dữ liệu minh họa khi tải trang. Authentication, administration và clinic dùng API thực tế; không thay thế lỗi API bằng dữ liệu demo.
+Authentication, administration và clinic yêu cầu tài khoản thật đã bootstrap và quyền backend tương ứng. Customer Portal chưa phát hành tài khoản thật; không có demo login vượt qua backend.
+Các màn hình dinh dưỡng, thanh toán, AI và Customer Portal ngoài phạm vi hiện tại chỉ mô tả luồng tương lai hoặc dùng dữ liệu minh họa. Chúng không phải chức năng đã nghiệm thu.
+Lỗi API authentication/administration/clinic được hiển thị để xử lý, không thay bằng dữ liệu demo.
 
 ## Trạng thái triển khai
 
 Biểu tượng trạng thái:
 
-- `Implemented`: đã có luồng giao diện và logic demo hoàn chỉnh.
+- `Implemented`: đã có chức năng thật; Verified chỉ dùng khi đã thực thi kiểm thử.
 - `Partial`: chỉ có một phần luồng hoặc chưa liên kết với backend.
 - `Mock/Demo`: đang mô phỏng bằng dữ liệu trong phiên.
 - `Not Implemented`: chưa triển khai.
 
-Authentication, administration và clinic đã kết nối backend với dữ liệu lưu tại PostgreSQL. Các khu vực chưa triển khai tiếp tục được đánh dấu demo. Nghiệm thu toàn Phase 3 còn chờ Task 8.
+Authentication, administration và clinic đã kết nối backend với dữ liệu lưu tại PostgreSQL. Các khu vực chưa triển khai tiếp tục được đánh dấu demo. Phase 3 đã được nghiệm thu; xem báo cáo để biết bằng chứng và giới hạn.
 
 ## Tài liệu dự án
 
@@ -330,18 +315,14 @@ Authentication, administration và clinic đã kết nối backend với dữ li
 
 ## Giới hạn và hướng phát triển
 
-Ngoài phạm vi Phase 1/frontend hiện tại:
+Ngoài phạm vi Phase 3 hiện tại:
 
-- CRUD nghiệp vụ và nghiệm thu cơ sở dữ liệu thực tế (foundation backend đã có).
-- Xác thực, phiên truy cập, RBAC và kiểm tra quyền tại máy chủ.
-- Dịch vụ bảo mật cho mật khẩu, QR truy cập và nhật ký truy vết.
-- Tích hợp cổng thanh toán và đối soát giao dịch.
-- Tích hợp LLM, RAG, Tool Calling và AI Guardrails thực tế.
-- Sao lưu, khôi phục, giám sát và đa chi nhánh.
-- Ứng dụng di động độc lập và khám/chẩn đoán bằng AI tự động.
+- Nghiệp vụ dinh dưỡng ngoài số đo DD01; không tự động chẩn đoán hoặc kê đơn.
+- Vòng đời tài khoản khách hàng, QR, Customer Portal và gửi thông báo bên ngoài.
+- Thanh toán, đối soát, LLM/RAG và AI Agent thực tế.
+- Nghiệm thu triển khai production, tải lớn, sao lưu/khôi phục và đa chi nhánh.
 
-
-## Kiểm thử clinic — Task 7
+## Kiểm thử clinic — Phase 3
 
 Trong backend, dùng môi trường Python đã cài test/browser extras và Chrome cục bộ.
 TEST_DATABASE_URL phải trỏ đến database kiểm thử riêng và thỏa safety guards hiện có;
@@ -359,13 +340,27 @@ Trong frontend:
 ```powershell
 npm.cmd test
 npm.cmd run typecheck
-npm.cmd run build -- --outDir .test-build/task7-20270101
+npm.cmd run build -- --outDir .test-build/phase3-20270102
 ```
 
 Browser tests tự mở cổng loopback tạm và dừng tiến trình do test tạo; không yêu cầu
 backend/frontend phát triển đang chạy. Chúng dùng dữ liệu tổng hợp, không lưu mật khẩu
-hoặc browser storage vào artifact. Bộ kiểm thử cuối: 115 passed trong backend (gồm 3
-browser tests), 16 frontend tests passed. Typecheck/build đạt.
+hoặc browser storage vào artifact. Bộ kiểm thử cuối: 124 passed trong backend (gồm 4
+browser tests), 17 frontend tests passed. Typecheck/build đạt.
 Xem [báo cáo Phase 3](docs/phases/PHASE_03_CLINIC_MANAGEMENT.md) để biết phạm vi đã kiểm chứng.
 Cần cấu hình VITE_API_BASE_URL phù hợp khi build để sử dụng thực tế; artifact kiểm thử
 không phải một lần triển khai production.
+
+### Nghiệm thu trình duyệt trên development
+
+Chạy từ backend sau khi cấu hình môi trường local và áp dụng Alembic upgrade head:
+
+```powershell
+$env:RUN_DEVELOPMENT_BROWSER_TESTS='1'
+.\.venv\Scripts\python.exe -m scripts.verify_phase3_browser
+.\.venv\Scripts\python.exe -m scripts.verify_phase2_browser
+Remove-Item Env:RUN_DEVELOPMENT_BROWSER_TESTS
+```
+
+Script kiểm tra đúng database local, tạo dữ liệu tổng hợp, rồi vô hiệu hóa tài khoản/phân công do nó tạo và thu hồi phiên; giữ lịch sử lâm sàng/audit. Đây là thao tác ghi dữ liệu nghiệm thu có chủ đích, không reset database. Kết quả Phase 3: 3 workflow đạt; regression Phase 2: 15 kiểm tra đạt.
+Bằng chứng migration/seed hai lần: [PHASE03_DATABASE_VERIFICATION.json](docs/database/PHASE03_DATABASE_VERIFICATION.json).

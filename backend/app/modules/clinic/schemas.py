@@ -113,3 +113,19 @@ class MeasurementBody(ClinicBody):
         if self.recorded_at.tzinfo is None or self.recorded_at>datetime.now(timezone.utc):raise ValueError("Invalid measurement timestamp")
         if bool(self.supersedes_id)!=bool(self.correction_reason):raise ValueError("Correction requires reference and reason")
         return self
+
+class LegacyVisitReconcile(ClinicBody):
+    version: int = Field(ge=1)
+    provider_id: UUID
+    nurse_id: UUID | None = None
+    guardian_id: UUID
+    service_ids: list[UUID] = Field(min_length=1,max_length=20)
+    arrival_time: datetime
+    identity_verified: Literal[True]
+
+    @model_validator(mode="after")
+    def verified_facts(self):
+        if self.arrival_time.tzinfo is None or self.arrival_time>datetime.now(timezone.utc):
+            raise ValueError("Verified nonfuture arrival timestamp required")
+        if len(set(self.service_ids))!=len(self.service_ids): raise ValueError("Duplicate service")
+        return self

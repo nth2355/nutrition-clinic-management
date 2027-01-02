@@ -1,0 +1,28 @@
+{
+  "database": "local development",
+  "revision": "20261230_0003",
+  "workflows": [
+    {
+      "workflow": "walk-in examination through publication and follow-up",
+      "passed": true,
+      "finalized_records_checked": 1
+    },
+    {
+      "workflow": "scheduled reception, measurements, examination and publication",
+      "passed": true,
+      "finalized_records_checked": 1
+    },
+    {
+      "workflow": "validation retention, failed network and retry",
+      "passed": true,
+      "finalized_records_checked": 0
+    }
+  ],
+  "readiness": 200,
+  "unauthenticated": 401,
+  "cross_patient_access": "denied",
+  "invalid_closed_transition": "denied",
+  "synthetic_accounts_disabled": true,
+  "sessions_revoked": true,
+  "public_endpoints_added": false
+}

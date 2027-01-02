@@ -78,7 +78,7 @@ def transition_visit(db,identifier,body,current):
     elif "clinic.reception.manage" not in current.permissions:raise HTTPException(403,"Permission denied")
     allowed={"registered":{"waiting","canceled"},"waiting":{"in_progress","canceled"},"in_progress":{"completed"}}
     if body.status not in allowed.get(visit.status,set()):raise HTTPException(409,"Invalid visit transition")
-    if visit.legacy_incomplete:raise HTTPException(409,"Legacy visit requires reconciliation")
+    if visit.legacy_incomplete and body.status!="canceled":raise HTTPException(409,"Legacy visit requires reconciliation")
     if body.status=="completed":
         record=db.scalar(select(MedicalRecord).where(MedicalRecord.visit_id==visit.id))
         if not record or record.status!="finalized":raise HTTPException(409,"Finalize medical record before completion")
@@ -104,3 +104,37 @@ def record_measurement(db,visit_id,body,current):
     db.add(row);db.flush()
     audit(db,"clinic.measurement.record","measurement",row.id,current.user.id);db.commit()
     return row
+
+def reconcile_visit(db,identifier,body,current):
+    visit=visit_scope(db,current,identifier,write=True)
+    check_version(visit,body.version)
+    if not visit.legacy_incomplete or visit.status not in {"registered","waiting"}:
+        raise HTTPException(409,"Only incomplete unstarted visits can be reconciled")
+    if db.scalar(select(MedicalRecord.id).where(MedicalRecord.visit_id==visit.id)):
+        raise HTTPException(409,"Preserve legacy clinical record; cancel stale attendance and create a new care visit")
+    patient=patient_scope(db,current,visit.patient_id,lock=True)
+    if patient.archived: raise HTTPException(409,"Patient is archived")
+    guardian=db.get(PatientGuardian,(visit.patient_id,body.guardian_id))
+    if not guardian or not guardian.verified: raise HTTPException(409,"Verified guardian required")
+    appt=None
+    if visit.appointment_id:
+        appt=db.scalar(select(Appointment).where(Appointment.id==visit.appointment_id).with_for_update())
+        if appt.status not in {"pending","confirmed","checked_in"}: raise HTTPException(409,"Appointment cannot be received")
+        if appt.legacy_incomplete or appt.provider_id!=body.provider_id or appt.service_id not in body.service_ids:
+            raise HTTPException(409,"Reconcile appointment before attendance")
+    if db.scalar(select(VisitService.visit_id).where(VisitService.patient_id==visit.patient_id,VisitService.service_id.in_(body.service_ids),VisitService.active.is_(True),VisitService.visit_id!=visit.id)):
+        raise HTTPException(409,"Patient already has an open visit for this service")
+    for service_id in body.service_ids: eligible(db,body.provider_id,service_id,True)
+    validate_nurse(db,body.nurse_id)
+    for service_id in body.service_ids:
+        if not db.get(VisitService,(visit.id,service_id)):
+            db.add(VisitService(visit_id=visit.id,patient_id=visit.patient_id,service_id=service_id,active=True))
+    if appt and appt.status!="checked_in":
+        appt.status="checked_in";appt.version+=1
+        audit(db,"clinic.appointment.checked_in","appointment",appt.id,current.user.id)
+    visit.provider_id,visit.nurse_id,visit.guardian_id=body.provider_id,body.nurse_id,body.guardian_id
+    visit.arrival_time=body.arrival_time
+    visit.verified_at,visit.verified_by_id=utcnow(),current.user.id
+    visit.legacy_incomplete=False;visit.status="waiting";visit.version+=1
+    audit(db,"clinic.visit.reconcile","visit",visit.id,current.user.id);db.commit()
+    return visit

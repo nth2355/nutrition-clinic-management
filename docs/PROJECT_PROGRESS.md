@@ -1,27 +1,21 @@
 # Tiến độ dự án
 
+Cập nhật 2027-01-02. Trạng thái hiện tại thay thế các checkpoint từng task trước đây.
+
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
-| 0 | Project Foundation & Frontend Refactoring | Hoàn thành |
-| 1 | System Architecture & Database | Ho?n th?nh ? PostgreSQL th?c t? ?? nghi?m thu ng?y 2026-12-28 |
-| 1.1 | Database Setup, Verification & Acceptance | VERIFIED - PostgreSQL live, migration và test baseline đã được nghiệm thu |
-| 2 | Authentication & RBAC | IMPLEMENTED & VERIFIED - backend, RBAC, administration, frontend tích hợp, migration và test đã hoàn thành |
-| 3 | Clinic Management | PLANNED — đã gỡ blocker Phase 2, đang duyệt thiết kế |
-| 4 | Nutrition Management & Consultation | Chưa triển khai |
-| 5 | Administration & Support | Chưa triển khai |
-| 6 | AI Agent | Chưa triển khai |
-| 7 | Billing | Chưa triển khai |
-| 8 | Customer Portal | Chưa triển khai |
-| 9 | Deployment & Acceptance | Chưa triển khai |
+| 0 | Project Foundation | VERIFIED |
+| 1 / 1.1 | Architecture, database và PostgreSQL acceptance | VERIFIED |
+| 2 | Authentication, RBAC và QT01–QT05 | IMPLEMENTED & VERIFIED |
+| 3 | Clinic Management — PK01–PK09, DD01; Tasks 1–8 | IMPLEMENTED & VERIFIED |
+| 4–9 | Các phân hệ tiếp theo | PLANNED — chưa triển khai |
 
-Phase 2 đã được triển khai và kiểm tra: backend 57 test pass, frontend 12 test pass,
-typecheck pass và production build pass tại thư mục output thay thế.
-Customer account lifecycle, audit UI đầy đủ và các Phase 3–9 khác vẫn chưa nằm trong phạm vi hoàn thành của Phase 2.
+Task 8 đã hoàn tất: database phát triển ở revision 20261230_0003, 36 bảng nghiệp vụ; migration bảo toàn dữ liệu, seed hai lần nhất quán và không khôi phục quyền đã thu hồi. Alembic check không có schema drift.
 
-Cập nhật 2026-12-30: 15 kiểm tra trình duyệt thực tế đạt; typecheck/build đạt tại .test-build/readiness-20261230. Phase 3 chưa có code nghiệp vụ hoặc migration mới. Xem docs/phases/PHASE_03_CLINIC_MANAGEMENT.md để phân biệt readiness và nghiệm thu clinic.
+Kết quả cuối: **124 backend tests passed, 0 failed/skipped**, gồm 4 browser tests trên PostgreSQL test riêng; **17 frontend tests passed**, typecheck/build đạt. Nghiệm thu trình duyệt trên database phát triển: **3 workflow Phase 3 đạt** và **15 kiểm tra regression Phase 2 đạt**. Không cộng trùng browser tests trong tổng pytest.
 
-Latest checkpoint: Phase 3 PARTIAL; approved design and backend Tasks 1-5 implemented. Full backend regression: 102 passed, 0 failed/skipped, including guarded live PostgreSQL integration. Tasks 6-8 (follow-ups/reminders/publication, frontend, development migration and end-to-end acceptance) remain pending. This supersedes the earlier readiness-only statement that Phase 3 has no implementation. No Phase 4 work started.
+Review độc lập đã xử lý các phát hiện quan trọng; không còn blocker Critical/Important. Tài khoản tổng hợp phục vụ nghiệm thu đã bị vô hiệu hóa và thu hồi phiên; dữ liệu lịch sử/audit được giữ lại. Không reset development hoặc sửa migration đã áp dụng.
 
-Task 6 checkpoint: Phase 3 backend Tasks 1-6 implemented; 110 backend tests passed, 0 failed/skipped (56.54s), including 8 new live PostgreSQL Task 6 tests. Task 7 frontend integration and Task 8 development migration, independent review and end-to-end acceptance remain. Phase 3 remains PARTIAL; no Phase 4 work.
+Giới hạn còn lại: warning TestClient hiện hữu, chưa đo tải của security mutation lock; build dùng thư mục artifact thay thế cho dist bị khóa. Chưa phát hành Customer Portal, thông báo bên ngoài, AI hay nghiệp vụ dinh dưỡng ngoài DD01.
 
-Task 7 checkpoint (2027-01-01): clinic frontend integrated and verified. Entire backend suite 115 passed (includes 3 live browser/API/PostgreSQL tests), frontend 16 passed, typecheck and production build passed at frontend/.test-build/task7-20270101. No failed/skipped tests. Tasks 1-7 complete within their scopes; Task 8 remains. Phase 3 is not yet fully accepted. No development migration or automatic commit in Task 7.
+Xem [báo cáo nghiệm thu Phase 3](phases/PHASE_03_CLINIC_MANAGEMENT.md) cho bằng chứng, phạm vi và giới hạn. Phase 4 chưa bắt đầu. Nhánh công việc: phase-3-acceptance; agent không tự commit/push.

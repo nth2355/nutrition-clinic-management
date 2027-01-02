@@ -1,3 +1,5 @@
+import GuardianFields from './GuardianFields';
+import {guardianBody,measurementDate} from './contracts';
 import { useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { can } from "@/features/auth/permissions";
@@ -222,6 +224,7 @@ function Profile({ patient }: { patient: Patient }) {
   const [revision, reload] = useState(0),
     [edit, setEdit] = useState<Edit | null>(null),
     [recordId, setRecordId] = useState("");
+  const [measurementPage,setMeasurementPage]=useState(0),[recordPage,setRecordPage]=useState(0);
   const guardians = useData<{ items: Guardian[] }>(
     "/patients/" + patient.id + "/guardians",
     revision,
@@ -231,63 +234,22 @@ function Profile({ patient }: { patient: Patient }) {
     revision,
   );
   const measurements = useData<Page<Measurement>>(
-    allowed("clinic.measurements.read") ? "/patients/" + patient.id + "/measurements" : null,
+    allowed("clinic.measurements.read") ? "/patients/" + patient.id + "/measurements?limit=25&offset="+measurementPage*25 : null,
     revision,
   );
   const records = useData<Page<RecordRow>>(
-    allowed("clinic.records.read") ? "/records?patient_id=" + patient.id : null,
+    allowed("clinic.records.read") ? "/records?patient_id=" + patient.id+"&limit=25&offset="+recordPage*25 : null,
     revision,
   );
   function guardianEdit(g?: Guardian) {
     setEdit({
       title: g ? "Cập nhật người giám hộ" : "Thêm người giám hộ",
-      content: (
-        <>
-          <Input
-            label="Họ tên người giám hộ"
-            name="full_name"
-            initial={g?.full_name}
-            maxLength={150}
-          />
-          <Input
-            label="Điện thoại"
-            name="phone"
-            initial={g?.phone || ""}
-            required={false}
-            maxLength={30}
-          />
-          <Select
-            label="Quan hệ"
-            name="relationship_type"
-            initial={g?.relationship_type}
-            items={[
-              { id: "parent", name: "Cha/mẹ" },
-              { id: "guardian", name: "Giám hộ" },
-              { id: "grandparent", name: "Ông/bà" },
-              { id: "other", name: "Khác" },
-            ]}
-          />
-          <label>
-            <input type="checkbox" name="verified" defaultChecked={g?.verified} /> Đã xác minh danh
-            tính và quan hệ
-          </label>
-          <label>
-            <input type="checkbox" name="is_primary" defaultChecked={g?.is_primary} /> Người giám hộ
-            chính
-          </label>
-        </>
-      ),
+      content: <GuardianFields guardian={g}/>,
       submit: (f) =>
         write(
           g ? "PUT" : "POST",
           "/patients/" + patient.id + "/guardians" + (g ? "/" + g.guardian_id : ""),
-          {
-            full_name: value(f, "full_name"),
-            phone: value(f, "phone") || null,
-            relationship_type: value(f, "relationship_type"),
-            verified: f.has("verified"),
-            is_primary: f.has("is_primary"),
-          },
+          guardianBody(f,g),
         ),
     });
   }
@@ -366,7 +328,7 @@ function Profile({ patient }: { patient: Patient }) {
             <Table
               head={["Thời điểm", "Chiều cao (cm)", "Cân nặng (kg)", "BMI"]}
               rows={measurements.data.items.map((m) => [
-                new Date(m.recorded_at).toLocaleString("vi-VN"),
+                measurementDate(m),
                 m.height_cm,
                 m.weight_kg,
                 m.bmi,
@@ -386,6 +348,8 @@ function Profile({ patient }: { patient: Patient }) {
           ))}
         </>
       )}
+      {measurements.data&&<Pager size={25} page={measurementPage} onChange={setMeasurementPage} count={measurements.data.total}/>}
+      {records.data&&<Pager size={25} page={recordPage} onChange={setRecordPage} count={records.data.total}/>}
       {recordId && <ExaminationRecord recordId={recordId} close={() => setRecordId("")} />}
       {edit && (
         <Editor edit={edit} close={() => setEdit(null)} saved={() => reload((v) => v + 1)} />

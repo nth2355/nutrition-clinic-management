@@ -57,7 +57,7 @@ def main():
         passed.append(name); print("PASS:", name, flush=True)
     try:
         with SessionLocal() as db:
-            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "20261229_0002"
+            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "20261230_0003"
             seed_permissions(db)
             admin = User(login_name=admin_name, password_hash=hash_password(admin_password),
                          active=True, must_change_password=False)
@@ -74,12 +74,12 @@ def main():
         processes.append(subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
                                           "--host", "127.0.0.1", "--port", "18112"],
                                          cwd=ROOT / "backend", env=env,
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)))
         env["VITE_API_BASE_URL"], env["PORT"] = API + "/api/v1", "18443"
         processes.append(subprocess.Popen([shutil.which("node"), "node_modules/vite/bin/vite.js",
                                           "--host", "127.0.0.1", "--port", "18443", "--strictPort"],
                                          cwd=ROOT / "frontend", env=env,
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)))
         for target in [API + "/api/v1/health/ready", UI]:
             for _ in range(150):
                 if any(p.poll() is not None for p in processes):
