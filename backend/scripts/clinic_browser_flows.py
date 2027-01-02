@@ -46,6 +46,7 @@ def servers(monkeypatch):
         server.should_exit=True;thread.join(timeout=15)
 
 def login(page,ui,clinic,role):
+    page.goto("about:blank")
     page.goto(ui+"/#/staff/patients")
     page.get_by_label("Tên đăng nhập",exact=True).fill(clinic.accounts[role]["name"])
     page.get_by_label("Mật khẩu",exact=True).fill(clinic.accounts[role]["password"])
@@ -71,6 +72,7 @@ def walkin_record_publication(clinic,monkeypatch):
             form.get_by_label("Ngày sinh",exact=True).fill("2020-01-01")
             form.get_by_label("Giới tính",exact=True).select_option("other")
             save(page,"Tạo hồ sơ bệnh nhân")
+            page.get_by_label("Tìm kiếm",exact=True).fill(clinic.names["walkin"])
             page.get_by_role("row").filter(has_text=clinic.names["walkin"]).get_by_role("button",name="Hồ sơ",exact=True).click()
             profile=page.get_by_role("dialog",name="Hồ sơ · "+clinic.names["walkin"],exact=True)
             profile.get_by_role("button",name="Thêm người giám hộ",exact=True).click()

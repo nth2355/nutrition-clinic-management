@@ -116,8 +116,10 @@ def reconcile_visit(db,identifier,body,current):
     if patient.archived: raise HTTPException(409,"Patient is archived")
     guardian=db.get(PatientGuardian,(visit.patient_id,body.guardian_id))
     if not guardian or not guardian.verified: raise HTTPException(409,"Verified guardian required")
+    appt=None
     if visit.appointment_id:
-        appt=db.get(Appointment,visit.appointment_id)
+        appt=db.scalar(select(Appointment).where(Appointment.id==visit.appointment_id).with_for_update())
+        if appt.status not in {"pending","confirmed","checked_in"}: raise HTTPException(409,"Appointment cannot be received")
         if appt.legacy_incomplete or appt.provider_id!=body.provider_id or appt.service_id not in body.service_ids:
             raise HTTPException(409,"Reconcile appointment before attendance")
     if db.scalar(select(VisitService.visit_id).where(VisitService.patient_id==visit.patient_id,VisitService.service_id.in_(body.service_ids),VisitService.active.is_(True),VisitService.visit_id!=visit.id)):
@@ -127,6 +129,9 @@ def reconcile_visit(db,identifier,body,current):
     for service_id in body.service_ids:
         if not db.get(VisitService,(visit.id,service_id)):
             db.add(VisitService(visit_id=visit.id,patient_id=visit.patient_id,service_id=service_id,active=True))
+    if appt and appt.status!="checked_in":
+        appt.status="checked_in";appt.version+=1
+        audit(db,"clinic.appointment.checked_in","appointment",appt.id,current.user.id)
     visit.provider_id,visit.nurse_id,visit.guardian_id=body.provider_id,body.nurse_id,body.guardian_id
     visit.arrival_time=body.arrival_time
     visit.verified_at,visit.verified_by_id=utcnow(),current.user.id

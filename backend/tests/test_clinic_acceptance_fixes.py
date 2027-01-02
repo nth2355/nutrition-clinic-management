@@ -69,3 +69,25 @@ def test_publication_list_returns_authoritative_latest_version(clinic):
         assert clinic.request("doctor","POST",f"/records/{r['id']}/publications",{"record_version":2,"expected_version":i,"reason":"Synthetic"}).status_code==201
     history=clinic.request("doctor","GET",f"/records/{r['id']}/publications?limit=1").json()
     assert history["latest_version"]==2 and len(history["items"])==1
+
+import pytest
+@pytest.mark.parametrize("canceled",[False,True])
+def test_legacy_reconcile_respects_appointment_lifecycle(clinic,canceled):
+    from datetime import datetime,timezone
+    p=clinic.patient();data=reception_body(clinic,p);clinic.shift()
+    b=booking(clinic,p)
+    appt=clinic.request("receptionist","POST","/appointments",b).json()
+    if canceled:
+        assert clinic.request("receptionist","POST",f"/appointments/{appt['id']}/transition",{"version":1,"status":"canceled"}).status_code==200
+    with Session(clinic.engine) as db:
+        row=Visit(patient_id=UUID(p["id"]),appointment_id=UUID(appt["id"]),status="registered",legacy_incomplete=True)
+        db.add(row);db.flush();identifier=str(row.id);db.commit()
+    body={k:data[k] for k in ("provider_id","nurse_id","guardian_id","service_ids","identity_verified")}
+    body.update(version=1,arrival_time=datetime.now(timezone.utc).isoformat())
+    response=clinic.request("receptionist","POST",f"/visits/{identifier}/reconcile",body)
+    assert response.status_code==(409 if canceled else 200)
+    if not canceled:
+        appointment=clinic.request("receptionist","GET",f"/appointments/{appt['id']}").json()
+        assert appointment["status"]=="checked_in" and appointment["version"]==2
+        assert clinic.request("receptionist","PUT",f"/appointments/{appt['id']}",{**b,"version":2}).status_code==409
+        assert clinic.request("receptionist","POST",f"/appointments/{appt['id']}/transition",{"version":2,"status":"canceled"}).status_code==409

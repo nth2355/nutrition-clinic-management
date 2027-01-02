@@ -348,6 +348,8 @@ function Profile({ patient }: { patient: Patient }) {
           ))}
         </>
       )}
+      {measurements.data&&<Pager size={25} page={measurementPage} onChange={setMeasurementPage} count={measurements.data.total}/>}
+      {records.data&&<Pager size={25} page={recordPage} onChange={setRecordPage} count={records.data.total}/>}
       {recordId && <ExaminationRecord recordId={recordId} close={() => setRecordId("")} />}
       {edit && (
         <Editor edit={edit} close={() => setEdit(null)} saved={() => reload((v) => v + 1)} />

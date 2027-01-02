@@ -9,7 +9,7 @@ from sqlalchemy.engine import make_url
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.main import app
-from app.shared.models import User,Role,AuditLog
+from app.shared.models import User,Role
 from app.modules.administration.models import Staff,Service,StaffSchedule
 from app.modules.clinic.models import Patient,Visit,Appointment,MedicalRecord
 from app.modules.auth.passwords import hash_password
@@ -65,7 +65,7 @@ class DevelopmentClinic:
             db.commit()
 
     def security_checks(self):
-        with self.stack.enter_context(TestClient(app)) as client:
+        with TestClient(app) as client:
             assert client.get("/api/v1/clinic/patients").status_code==401
             assert client.get("/api/v1/health/ready").status_code==200
         with SessionLocal() as db:
